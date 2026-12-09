@@ -213,6 +213,7 @@ def import_drugs(session: Session, fetch=http_fetch) -> int:
                     strength=pick.strength or "",
                     requires_rx=not pick.is_otc,
                     controlled_schedule=pick.dea_schedule,
+                    pharm_classes=",".join(pick.pharm_classes),
                     # openFDA publishes no price. Placeholders the seeder
                     # overwrites; real costs would come from CMS's NADAC file.
                     unit_cost=0.10,

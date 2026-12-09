@@ -128,6 +128,11 @@ class Drug(SQLModel, table=True):
     pack_size: int = 1
     requires_rx: bool = True
     controlled_schedule: str | None = None  # "CII".."CV" or None
+    # Pharmacologic classes as openFDA states them, comma-separated, e.g.
+    # "Penicillin-class Antibacterial [EPC],Penicillins [CS]". Allergy and
+    # duplicate-therapy checks read this; without it both would be a
+    # hand-maintained list of drug names that silently goes stale.
+    pharm_classes: str = ""
     unit_cost: float = 0.0
     unit_price: float = 0.0
     supplier_id: int | None = Field(default=None, foreign_key="supplier.id")

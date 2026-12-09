@@ -383,3 +383,46 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 @media (max-width: 780px) {
   .demo-banner { font-size: 12px; }
 }
+
+/* ---------- clinical flags on the fill queue ---------- */
+
+/* Three states, and the third is the reason this exists: an allergy the
+   system could not interpret must not look like one it cleared. */
+.allergy-flag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: 100px;
+  padding: 2px 9px;
+  margin-top: 6px;
+}
+.allergy-flag.conflict {
+  background: color-mix(in srgb, var(--critical) 14%, transparent);
+  color: var(--critical);
+}
+.allergy-flag.unknown {
+  background: color-mix(in srgb, var(--caution) 15%, transparent);
+  color: var(--caution);
+}
+.allergy-flag.clear { color: var(--muted); padding-left: 0; }
+
+.clinical-panel {
+  border: 1px solid var(--rule);
+  border-left: 2px solid var(--critical);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  margin-top: 10px;
+  font-size: 13px;
+  background: var(--ground);
+}
+.clinical-panel h4 { font-size: 13px; font-weight: 600; margin: 0 0 4px; }
+.clinical-panel ul { margin: 4px 0 0; padding-left: 18px; }
+.clinical-panel .not-checked {
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--rule);
+}

@@ -38,13 +38,23 @@ Still open:
 - `reviewed_at` on Recall is written by nothing yet; there is no UI to clear a
   manual-review flag once a pharmacist has looked.
 
-## 4. Clinical checks (module, planned) — in this order
-1. Allergy matching via RxNorm ingredient codes. Deterministic and checkable.
-2. Adherence scoring from fill gaps. Arithmetic.
-3. Duplicate-therapy detection within an ingredient class.
-4. Interaction severity — **only** with a licensed source, and only showing evidence
-   with a citation per finding. An unvetted interaction checker is worse than none,
-   because staff will trust it.
+## 4. Clinical checks — **three of four done**
+
+Allergy matching, adherence and duplicate therapy are implemented in
+`ai/clinical.py` and `services/allergy.py`. They run off the pharmacologic
+classes openFDA publishes on NDC records, which is what made allergy matching
+real data rather than a hand-maintained list of drug names.
+
+Interaction severity remains out, and should stay out until there is a
+maintained clinical source behind it. Every result the module returns states
+that interactions were not checked, because a pharmacist who believes the
+system checks them may stop checking them.
+
+Still open:
+- The allergy term map in `services/allergy.py` covers common terms. RxNorm
+  ingredient codes would replace it and widen coverage considerably.
+- `Customer.allergies` is free text. Structuring it would remove most of the
+  "could not interpret" cases, which are currently the main limit.
 
 ## 5. Assistant (module, planned)
 Build in this order and don't skip ahead:

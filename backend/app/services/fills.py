@@ -23,6 +23,7 @@ from datetime import UTC, datetime
 from sqlmodel import Session, select
 
 from app.models import (
+    Customer,
     DispenseEvent,
     Drug,
     Fill,
@@ -31,7 +32,7 @@ from app.models import (
     Role,
     User,
 )
-from app.services import inventory
+from app.services import allergy, inventory
 
 TRANSITIONS: dict[FillStatus, set[FillStatus]] = {
     FillStatus.QUEUED: {FillStatus.IN_PROGRESS, FillStatus.ON_HOLD, FillStatus.CANCELLED},
@@ -311,9 +312,23 @@ def queue_view(session: Session, store_id: int) -> list[dict]:
     ).all()
 
     drugs = {d.id: d for d in session.exec(select(Drug)).all()}
+    customers = {c.id: c for c in session.exec(select(Customer)).all()}
     rows = []
     for fill in fills:
         drug = drugs.get(fill.drug_id)
+        customer = customers.get(fill.customer_id)
+
+        # A cheap allergy read on the queue itself. The full check lives at
+        # /api/fills/{id}/clinical; this exists so a pharmacist sees there is
+        # a reason to look before deciding whether to look.
+        allergy_state = "unknown"
+        if drug is not None and customer is not None:
+            checked = allergy.check(customer.allergies, drug.name, drug.pharm_classes)
+            if checked.conflicts:
+                allergy_state = "conflict"
+            elif checked.is_clear:
+                allergy_state = "clear"
+
         rows.append(
             {
                 **fill.model_dump(),
@@ -321,6 +336,10 @@ def queue_view(session: Session, store_id: int) -> list[dict]:
                 "drug_strength": drug.strength if drug else None,
                 "controlled_schedule": drug.controlled_schedule if drug else None,
                 "owed": fill.quantity_requested - fill.quantity_dispensed,
+                # clear | conflict | unknown. "unknown" is deliberately not
+                # "clear": an allergy the system could not interpret is a
+                # reason to look, not a reason to proceed.
+                "allergy_state": allergy_state,
             }
         )
     return rows

@@ -77,6 +77,10 @@ class DrugProduct:
     dea_schedule: str | None
     labeler: str
     marketing_category: str = ""
+    # Established Pharmacologic Class and friends, e.g.
+    # "Penicillin-class Antibacterial [EPC]". This is what makes an allergy
+    # check real rather than a hand-maintained list of drug names.
+    pharm_classes: tuple[str, ...] = ()
     # The full form as openFDA states it. dosage_form above is truncated at the
     # first comma for display, which is fine for a label and wrong for deciding
     # whether two products are the same thing: it turns both "TABLET" and
@@ -294,6 +298,9 @@ def parse_product(record: dict) -> DrugProduct | None:
         labeler=(record.get("labeler_name") or "").strip(),
         marketing_category=(record.get("marketing_category") or "").strip(),
         full_dosage_form=(record.get("dosage_form") or "").strip(),
+        pharm_classes=tuple(
+            c.strip() for c in (record.get("pharm_class") or []) if c and c.strip()
+        ),
     )
 
 

@@ -167,6 +167,7 @@ export const api = {
       body: JSON.stringify({ reason }),
     }),
   owedFill: (id: number) => request<QueuedFill>(`/api/fills/${id}/owed`, { method: "POST" }),
+  clinicalCheck: (id: number) => request<ClinicalCheck>(`/api/fills/${id}/clinical`),
   modules: () => request<ModuleMeta[]>("/api/ai/modules"),
   runNightly: () => request<NightlyResult>(scoped("/api/ai/nightly"), { method: "POST" }),
   transfers: () =>
@@ -359,6 +360,30 @@ export type QueuedFill = {
   note: string;
   created_at: string;
   filled_by: number | null;
+  /** clear | conflict | unknown. "unknown" is not "clear": an allergy the
+   *  system could not interpret is a reason to look, not to proceed. */
+  allergy_state: "clear" | "conflict" | "unknown";
+};
+export type ClinicalCheck = {
+  confidence: string;
+  notes: string[];
+  data: {
+    interactions_checked: false;
+    allergy: {
+      conflicts: { drug_name: string; stated_allergy: string; matched_class: string }[];
+      unevaluated: string[];
+      checked?: string[];
+      clear: boolean;
+    };
+    adherence: {
+      drug_name: string;
+      fills: number;
+      proportion_days_covered: number | null;
+      adherent: boolean | null;
+      reason: string | null;
+    }[];
+    duplicate_therapy: { drug_names: string[]; shared_classes: string[] }[];
+  };
 };
 export type PullResult = {
   dispensed: number;

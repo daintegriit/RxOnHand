@@ -3,6 +3,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel import Session, select
 
+from app.ai import MODULES
 from app.api.deps import get_current_user, record_access, require_pharmacist, resolve_store
 from app.core.db import get_session
 from app.models import Customer, DispenseEvent, Fill, FillStatus, User
@@ -87,6 +88,27 @@ def detail(
             for e in events
         ],
     }
+
+
+@router.get("/{fill_id}/clinical")
+def clinical(
+    fill_id: int,
+    session: Session = Depends(get_session),
+    user: User = Depends(get_current_user),
+):
+    """Allergy, adherence and duplicate-therapy checks for this fill.
+
+    Read at the point of verification, which is the only moment the answer can
+    still change what happens. It does NOT check drug-drug interactions, and
+    says so in its own result rather than leaving that to be assumed.
+    """
+    fill = _load(session, fill_id)
+    result = MODULES["clinical_checks"].run(
+        session, customer_id=fill.customer_id, drug_id=fill.drug_id
+    )
+    record_access(session, user, "clinical_check", "fill", fill_id)
+    session.commit()
+    return result
 
 
 @router.post("/{fill_id}/pull")

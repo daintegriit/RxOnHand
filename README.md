@@ -71,7 +71,8 @@ put a clinical hold back on the bench without anyone deciding to.
 | Fill workflow | **Implemented** | Queue → pull (FEFO, partial-fill aware) → pharmacist verify → pickup, with refill accounting and cancel-with-restock |
 | Recall matching | **Implemented** | Matches the openFDA enforcement feed by NDC and lot code; quarantines confident matches, flags unreadable notices for a pharmacist rather than guessing |
 | Natural-language assistant | Planned | Query whitelist defined; needs the executor, role scoping, then a model |
-| Interaction / allergy / adherence | Planned | Deliberately disabled until backed by a licensed clinical source |
+| Allergy, adherence, duplicate therapy | **Implemented** | Allergy matched against openFDA pharmacologic class; adherence by proportion of days covered; duplicate therapy within a class. Anything it cannot interpret is reported as unverified, never as clear |
+| Drug-drug interactions | **Deliberately absent** | Needs a maintained clinical source. An interaction checker on an unvetted source is worse than none, because staff stop checking themselves |
 
 `GET /api/ai/modules` returns this same table at runtime. Keep it honest — it's the
 one place the system says what it can't do.

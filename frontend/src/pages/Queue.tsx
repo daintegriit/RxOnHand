@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 
-import { api, type FillStatus, type QueuedFill, type User } from "../api";
+import { api, type ClinicalCheck, type FillStatus, type QueuedFill, type User } from "../api";
 
 /** Lanes in the order work actually moves, so the board reads left to right. */
 const LANES: { key: FillStatus | "on_hold"; title: string; blurb: string; tone?: string }[] = [
@@ -131,6 +131,12 @@ export default function Queue() {
   );
 }
 
+const ALLERGY_LABEL: Record<QueuedFill["allergy_state"], string | null> = {
+  conflict: "Allergy conflict",
+  unknown: "Allergy not verified",
+  clear: null,
+};
+
 function FillCard({
   fill,
   busy,
@@ -146,6 +152,8 @@ function FillCard({
 }) {
   const partial = fill.quantity_dispensed > 0 && fill.owed > 0;
   const pulledItMyself = fill.filled_by === userId;
+  const [checks, setChecks] = useState<ClinicalCheck | null>(null);
+  const allergyLabel = ALLERGY_LABEL[fill.allergy_state];
 
   return (
     <article className={`fill-card ${partial ? "partial" : ""}`}>
@@ -159,10 +167,73 @@ function FillCard({
         {!fill.prescription_id && " · walk-in"}
       </div>
 
+      {allergyLabel && (
+        <div className={`allergy-flag ${fill.allergy_state}`}>{allergyLabel}</div>
+      )}
+
+      {checks && (
+        <div className="clinical-panel">
+          {checks.data.allergy.conflicts.length > 0 && (
+            <>
+              <h4>Allergy conflict</h4>
+              <ul>
+                {checks.data.allergy.conflicts.map((c) => (
+                  <li key={c.matched_class}>
+                    Recorded allergy to <strong>{c.stated_allergy}</strong>; {c.drug_name} is{" "}
+                    {c.matched_class}.
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {checks.data.allergy.unevaluated.length > 0 && (
+            <>
+              <h4>Not verified</h4>
+              <ul>
+                {checks.data.allergy.unevaluated.map((a) => (
+                  <li key={a}>
+                    &ldquo;{a}&rdquo; — couldn&rsquo;t be matched to a drug class. Check by hand.
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {checks.data.allergy.conflicts.length === 0 &&
+            checks.data.allergy.unevaluated.length === 0 && (
+              <div>No allergy conflict against this drug&rsquo;s class.</div>
+            )}
+          {checks.data.duplicate_therapy.length > 0 && (
+            <>
+              <h4 style={{ marginTop: 8 }}>Duplicate therapy</h4>
+              <ul>
+                {checks.data.duplicate_therapy.map((d) => (
+                  <li key={d.drug_names.join()}>
+                    {d.drug_names.join(" and ")} share {d.shared_classes.join(", ")}. May be
+                    intentional.
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          <div className="not-checked">
+            Drug interactions are not checked by this system. Verify them separately.
+          </div>
+        </div>
+      )}
+
       <div className="actions">
         {(fill.status === "queued" || fill.status === "in_progress") && (
           <button className="primary" disabled={busy} onClick={() => act(fill.id, () => api.pullFill(fill.id))}>
             Pull stock
+          </button>
+        )}
+
+        {fill.status === "awaiting_verification" && !checks && (
+          <button
+            disabled={busy}
+            onClick={() => api.clinicalCheck(fill.id).then(setChecks).catch(() => undefined)}
+          >
+            Run checks
           </button>
         )}
 
