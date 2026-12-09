@@ -153,7 +153,40 @@ def test_development_tolerates_all_of_it():
     assert not relaxed.is_production
 
 
-def test_cors_origins_parses_a_comma_separated_string():
-    """Which is what a Docker env var or ECS task definition actually supplies."""
-    parsed = Settings(cors_origins="https://a.example, https://b.example")
-    assert parsed.cors_origins == ["https://a.example", "https://b.example"]
+def test_cors_origins_parses_a_comma_separated_environment_variable(monkeypatch):
+    """Must go through the environment, not a constructor kwarg.
+
+    This test previously passed `cors_origins=` directly, which skips the env
+    source entirely — and the env source was the broken part. pydantic-settings
+    treats a list field as complex and json.loads() the raw value before any
+    validator runs, so every container start died on CORS_ORIGINS.
+    """
+    monkeypatch.setenv("CORS_ORIGINS", "https://a.example, https://b.example")
+    assert Settings().cors_origins == ["https://a.example", "https://b.example"]
+
+
+def test_a_single_cors_origin_environment_variable_parses(monkeypatch):
+    """The exact value docker-compose supplies by default."""
+    monkeypatch.setenv("CORS_ORIGINS", "http://localhost:8080")
+    assert Settings().cors_origins == ["http://localhost:8080"]
+
+
+def test_settings_load_from_environment_the_way_a_container_supplies_them(monkeypatch):
+    """A smoke test for the whole production env path. Every value here is a
+    plain string, because that is all an env var can ever be."""
+    for key, value in {
+        "ENVIRONMENT": "production",
+        "DATABASE_URL": "postgresql+psycopg://u:p@db:5432/rxpulse",
+        "JWT_SECRET": "z" * 48,
+        "CORS_ORIGINS": "https://rxpulse.example",
+        "REDIS_URL": "redis://redis:6379/0",
+        "TRUSTED_PROXY_HOPS": "2",
+        "PUBLIC_RATE_LIMIT": "60",
+    }.items():
+        monkeypatch.setenv(key, value)
+
+    loaded = Settings()
+    assert loaded.is_production
+    assert loaded.cors_origins == ["https://rxpulse.example"]
+    assert loaded.trusted_proxy_hops == 2
+    assert loaded.public_rate_limit == 60

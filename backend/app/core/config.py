@@ -12,9 +12,10 @@ for a public deploy and are validated rather than trusted:
 """
 
 from functools import lru_cache
+from typing import Annotated
 
 from pydantic import Field, field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 DEV_JWT_SECRET = "dev-only-change-me"
 
@@ -36,7 +37,12 @@ class Settings(BaseSettings):
     refresh_token_days: int = 14
 
     # --- exposure ---------------------------------------------------------
-    cors_origins: list[str] = Field(
+    # NoDecode is load-bearing. pydantic-settings treats a list field as a
+    # "complex" type and runs json.loads() on the environment value inside the
+    # env source, before any field validator runs — so CORS_ORIGINS=https://x
+    # raised a JSON decode error and the validator below never saw it.
+    # NoDecode hands the raw string to the validator instead.
+    cors_origins: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["http://localhost:3017", "http://127.0.0.1:3017"]
     )
     # Public lookup budget, per caller per minute.
