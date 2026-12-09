@@ -59,6 +59,45 @@ def test_unusable_records_are_rejected_rather_than_half_built(overrides, why):
     assert rd.parse_pharmacy(nppes_record(**overrides)) is None, why
 
 
+def test_a_business_name_typed_into_the_street_line_is_removed():
+    """NPPES address line 1 is whatever the registrant typed.
+
+    One site in twenty-odd arrives as "101 RX PHARMACY INC, 9718 101ST AVE"
+    because the pharmacist put the business name on the street line. Printed
+    verbatim it puts a real pharmacy's name on a card carrying an invented
+    price and an invented stock count, which is the one thing this project
+    will not do. Renaming the store does not help while the real name is
+    still in the address.
+    """
+    record = nppes_record(addresses=[
+        {"address_purpose": "LOCATION", "address_1": "101 RX PHARMACY INC, 9718 101ST AVE",
+         "city": "OZONE PARK", "state": "NY", "postal_code": "11416"},
+    ])
+    assert rd.parse_pharmacy(record).street == "9718 101ST Ave"
+
+
+def test_a_unit_number_after_a_comma_is_not_mistaken_for_a_business_name():
+    record = nppes_record(addresses=[
+        {"address_purpose": "LOCATION", "address_1": "2002 2ND AVE, STORE 1",
+         "city": "NEW YORK", "state": "NY", "postal_code": "10029"},
+    ])
+    assert rd.parse_pharmacy(record).street == "2002 2ND Ave, Store 1"
+
+
+def test_a_street_line_that_cannot_be_cleaned_is_dropped_entirely():
+    """"Corner Apothecary, Suite B" has no street segment to fall back on.
+
+    Skipping the site costs one row out of many thousands of licensed
+    pharmacies. Importing it would display a real business name over invented
+    data. A check that could not be completed is not a check that passed.
+    """
+    record = nppes_record(addresses=[
+        {"address_purpose": "LOCATION", "address_1": "CORNER APOTHECARY, SUITE B",
+         "city": "NEWARK", "state": "NJ", "postal_code": "07102"},
+    ])
+    assert rd.parse_pharmacy(record) is None
+
+
 # --- Census geocoder ------------------------------------------------------
 
 

@@ -131,6 +131,55 @@ def _title_case(value: str) -> str:
     return " ".join(fix(w) for w in value.split())
 
 
+# Street-type words, to tell "9718 101ST Ave" from "Store 1".
+_STREET_SUFFIX = {
+    "ave", "avenue", "blvd", "boulevard", "st", "street", "rd", "road", "dr",
+    "drive", "ln", "lane", "pl", "place", "ct", "court", "pkwy", "parkway",
+    "tpke", "turnpike", "hwy", "highway", "way", "ter", "terrace", "cir",
+    "circle", "plz", "plaza", "sq", "square", "row", "trl", "path", "pike",
+}
+# Tokens that mark a comma-separated segment as a business name rather than
+# part of an address.
+_BUSINESS_TOKEN = {
+    "inc", "inc.", "llc", "l.l.c.", "corp", "corp.", "co", "co.", "ltd",
+    "pharmacy", "pharmacies", "drug", "drugs", "rx", "apothecary", "chemist",
+    "incorporated", "pllc", "dba",
+}
+
+
+def _strip_business_name(street: str) -> str:
+    """Drop a business name that a provider typed into NPPES address line 1.
+
+    One site in twenty-odd arrives as "101 RX Pharmacy Inc, 9718 101ST Ave",
+    because the pharmacist filling in the registration put the business name on
+    the street line. Taking the line verbatim then prints a real pharmacy's
+    name on a card that also carries an invented price and an invented stock
+    count, which is precisely the thing this project will not do. Renaming the
+    store is no defence if the real name is still sitting in the address.
+
+    Deliberately conservative: a leading segment is dropped only when it names
+    a business AND a later segment actually looks like a street address, so
+    "2002 2ND Ave, Store 1" keeps its unit and anything unrecognised is left
+    exactly as it came.
+    """
+    parts = [p.strip() for p in street.split(",") if p.strip()]
+    if len(parts) < 2:
+        return street
+
+    first = parts[0].lower().split()
+    if not any(token in _BUSINESS_TOKEN for token in first):
+        return street
+
+    for index, part in enumerate(parts[1:], start=1):
+        words = part.lower().split()
+        if not words or not words[0][0].isdigit():
+            continue
+        if any(word.strip(".") in _STREET_SUFFIX for word in words):
+            return ", ".join(parts[index:])
+
+    return street
+
+
 def parse_pharmacy(record: dict) -> PharmacySite | None:
     """Pull a usable site out of one NPPES result, or None.
 
@@ -166,7 +215,18 @@ def parse_pharmacy(record: dict) -> PharmacySite | None:
     if len(postal) == 9 and postal.isdigit():
         postal = postal[:5]
 
-    street = _title_case(location["address_1"])
+    street = _strip_business_name(_title_case(location["address_1"]))
+    # Stripping is conservative, so it can leave a name it could not safely
+    # separate from an address ("Corner Apothecary, Suite B" has no street
+    # segment to fall back to). Those sites are dropped rather than imported.
+    #
+    # The asymmetry is the point. Skipping a site costs one row out of many
+    # thousands of licensed pharmacies; importing it prints a real business
+    # name above a price and a stock count this system invented. A check that
+    # could not be completed is not a check that passed.
+    if any(word.strip(".").lower() in _BUSINESS_TOKEN for word in street.split()):
+        return None
+
     if location.get("address_2"):
         street = f"{street}, {_title_case(location['address_2'])}"
 
