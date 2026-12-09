@@ -145,7 +145,12 @@ class Batch(SQLModel, table=True):
     expiry_date: date = Field(index=True)
     received_at: datetime = Field(default_factory=utcnow)
     unit_cost: float = 0.0
-    quarantined: bool = False  # set by a recall; excluded from FEFO picking
+    # Quarantined stock is excluded from FEFO picking and from on-hand counts.
+    # The reason travels with the flag: a lot pulled off the shelf without a
+    # recorded cause is one nobody can confidently release later.
+    quarantined: bool = False
+    quarantined_at: datetime | None = None
+    quarantine_reason: str | None = None
 
 
 class InventoryTxn(SQLModel, table=True):
@@ -296,6 +301,33 @@ class Alert(SQLModel, table=True):
     created_at: datetime = Field(default_factory=utcnow, index=True)
     acknowledged_at: datetime | None = None
     dedupe_key: str = Field(default="", index=True)
+
+
+class Recall(SQLModel, table=True):
+    """An openFDA enforcement record we have seen.
+
+    Stored whether or not it matched anything on our shelves: "this recall was
+    checked and did not affect us" is an answer worth being able to give, and
+    re-checking a recall every night against the same inventory should not
+    re-alert.
+    """
+
+    id: int | None = Field(default=None, primary_key=True)
+    recall_number: str = Field(index=True, unique=True)
+    classification: str = ""          # Class I / II / III — I is the dangerous one
+    status: str = ""                  # Ongoing, Completed, Terminated
+    recalling_firm: str = ""
+    product_description: str = ""
+    reason_for_recall: str = ""
+    code_info: str = ""               # free text; lot codes live in here
+    product_ndcs: str = ""            # comma-separated, as published
+    all_lots: bool = False            # the record says every lot is affected
+    report_date: date | None = None
+    first_seen_at: datetime = Field(default_factory=utcnow)
+    last_checked_at: datetime = Field(default_factory=utcnow)
+    # Set when a human has looked at a match this system could not make
+    # confidently. Until then the open question stays visible.
+    reviewed_at: datetime | None = None
 
 
 class AuditLog(SQLModel, table=True):

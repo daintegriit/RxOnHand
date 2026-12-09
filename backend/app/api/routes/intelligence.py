@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel import Session, select
 
 from app.ai import MODULES, NotImplementedYet
+from app.ai.recall import RecallFeedUnavailable
 from app.ai.forecasting import daily_demand
 from app.api.deps import get_current_user, resolve_store
 from app.core.config import settings
@@ -40,6 +41,10 @@ def run_module(
         result = module.run(session, **(params or {}))
     except NotImplementedYet as exc:
         raise HTTPException(status_code=501, detail=str(exc)) from exc
+    except RecallFeedUnavailable as exc:
+        # The upstream feed is down, not us. 502 so a caller can tell the
+        # difference between "no recalls" and "we could not check".
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
     except (ValueError, KeyError) as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     session.commit()
@@ -102,6 +107,20 @@ def nightly(
     anomalies = MODULES["dispense_anomaly"].run(session, store_id=store_id, emit_alerts=True)
     transfers = MODULES["transfers"].run(session, emit_alerts=True)
 
+    # Recalls need the network, which the other modules do not. A feed outage
+    # must not take the rest of the nightly run down with it — the result says
+    # plainly that recalls were not checked, rather than implying they were.
+    recall_summary: dict[str, object]
+    try:
+        recalls = MODULES["recall_match"].run(session, emit_alerts=True)
+        recall_summary = {
+            "checked": recalls["data"]["records_checked"],
+            "quarantined": recalls["data"]["batches_quarantined"],
+            "needs_review": len(recalls["data"]["needs_review"]),
+        }
+    except RecallFeedUnavailable as exc:
+        recall_summary = {"checked": None, "error": str(exc)}
+
     # Reorder recommendations become alerts too, so the loop that ends in a
     # purchase order starts somewhere a human actually looks.
     reorder = purchasing.suggestions(session, store_id) if store_id else []
@@ -131,4 +150,5 @@ def nightly(
         "early_refill_flags": len(anomalies["data"]["early_refills"]),
         "transfer_suggestions": len(transfers["data"]["suggestions"]),
         "reorder_suggestions": len(reorder),
+        "recalls": recall_summary,
     }

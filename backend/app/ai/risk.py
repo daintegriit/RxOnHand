@@ -13,7 +13,7 @@ from typing import Any
 
 from sqlmodel import Session, select
 
-from app.ai.base import AIModule, ModuleResult, ModuleStatus, NotImplementedYet, register
+from app.ai.base import AIModule, ModuleResult, ModuleStatus, register
 from app.ai.forecasting import daily_demand
 from app.core.config import settings
 from app.models import AlertKind, Batch, DispenseEvent, Drug, Severity
@@ -266,23 +266,5 @@ class DispenseAnomalyModule(AIModule):
         return findings
 
 
-class RecallMatchModule(AIModule):
-    key = "recall_match"
-    name = "Recall matching"
-    description = (
-        "Matches openFDA enforcement records against lots on the shelf and quarantines hits."
-    )
-    status = ModuleStatus.PLANNED
-    requires = ["outbound network access to api.fda.gov", "NDC codes on every drug record"]
-
-    def run(self, session: Session, **kwargs: Any) -> ModuleResult:
-        raise NotImplementedYet(
-            "Recall matching needs the openFDA enforcement feed. The matching logic (NDC + lot "
-            "string normalization) and the Batch.quarantined flag are already in place; wire the "
-            "fetcher in app/ai/recall_source.py when network access is available."
-        )
-
-
 expiry_module = register(ExpiryRiskModule())
 anomaly_module = register(DispenseAnomalyModule())
-recall_module = register(RecallMatchModule())

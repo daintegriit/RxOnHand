@@ -26,10 +26,17 @@ Ordered by what unblocks the most, not by what's most interesting.
   This needs an identity model for customers, which the public API deliberately avoids
   today — don't bolt it onto the anonymous endpoints.
 
-## 3. Recall matching (module, planned)
-- openFDA enforcement feed, polled daily.
-- NDC + lot-string normalisation (lot formats are inconsistent; this is the hard part).
-- On match: set `Batch.quarantined`, raise a critical alert, list affected customers.
+## 3. Recall matching — **done**
+See `ai/recall.py` and `services/ndc.py`. The hard part was as expected: lot
+codes live in a free-text field with no format. The resolution is that matching
+reports its own confidence — an exact NDC + lot match quarantines stock, an
+unreadable notice raises an alert asking a pharmacist to read it, and the two
+are never collapsed.
+
+Still open:
+- Poll it on a schedule rather than only via the nightly run.
+- `reviewed_at` on Recall is written by nothing yet; there is no UI to clear a
+  manual-review flag once a pharmacist has looked.
 
 ## 4. Clinical checks (module, planned) — in this order
 1. Allergy matching via RxNorm ingredient codes. Deterministic and checkable.

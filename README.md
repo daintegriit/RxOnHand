@@ -69,7 +69,7 @@ put a clinical hold back on the bench without anyone deciding to.
 | Inter-store transfers | **Implemented** | Pairs a short branch with a nearby one holding surplus, sized so neither ends up short |
 | Purchase ordering | **Implemented** | Forecast-driven reorder suggestions, draft → submit → receive with lot and expiry capture, partial deliveries, and held fills released automatically when their stock lands |
 | Fill workflow | **Implemented** | Queue → pull (FEFO, partial-fill aware) → pharmacist verify → pickup, with refill accounting and cancel-with-restock |
-| Recall matching | Planned | Logic and the quarantine flag exist; needs the openFDA enforcement feed |
+| Recall matching | **Implemented** | Matches the openFDA enforcement feed by NDC and lot code; quarantines confident matches, flags unreadable notices for a pharmacist rather than guessing |
 | Natural-language assistant | Planned | Query whitelist defined; needs the executor, role scoping, then a model |
 | Interaction / allergy / adherence | Planned | Deliberately disabled until backed by a licensed clinical source |
 

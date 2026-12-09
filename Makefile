@@ -1,9 +1,18 @@
-.PHONY: setup migrate migration downgrade reset seed api web test
+.PHONY: setup docker-env migrate migration downgrade reset seed api web test
 
 setup:
 	cd backend && python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
 	cd frontend && npm install
 	cp -n .env.example backend/.env || true
+
+# Fill .env.docker with freshly generated secrets. Never prints them.
+docker-env:
+	@test -f .env.docker || cp .env.docker.example .env.docker
+	@python3 -c "import pathlib,re,secrets; \
+p=pathlib.Path('.env.docker'); s=p.read_text(); \
+s=re.sub(r'^JWT_SECRET=.*$$','JWT_SECRET='+secrets.token_urlsafe(48),s,flags=re.M); \
+s=re.sub(r'^POSTGRES_PASSWORD=.*$$','POSTGRES_PASSWORD='+secrets.token_urlsafe(24),s,flags=re.M); \
+p.write_text(s); print('.env.docker: secrets generated')"
 
 # Apply every migration up to head. Safe to run repeatedly; run it after every pull.
 migrate:
