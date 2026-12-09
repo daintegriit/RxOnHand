@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
-import { api, type RunwayResponse, type RunwayRow } from "../api";
+import { api, type NightlyResult, type RunwayResponse, type RunwayRow } from "../api";
 
 const SCALE_DAYS = 60; // the width of the track; anything past this is "plenty"
 
@@ -15,7 +15,7 @@ function band(row: RunwayRow): "critical" | "caution" | "steady" {
 export default function Runway() {
   const [data, setData] = useState<RunwayResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [nightly, setNightly] = useState<Record<string, number> | null>(null);
+  const [nightly, setNightly] = useState<NightlyResult | null>(null);
   const [checking, setChecking] = useState(false);
 
   useEffect(() => {
@@ -61,10 +61,26 @@ export default function Runway() {
       {error && <div className="notice critical" style={{ marginBottom: 16 }}>{error}</div>}
 
       {nightly && (
-        <div className="notice" style={{ marginBottom: 16 }}>
-          {nightly.expiry_lots_at_risk} lots at risk of expiring (${nightly.projected_waste_value}),{" "}
-          {nightly.volume_flags} dispensing flags, {nightly.transfer_suggestions} transfer suggestions.
-          See Alerts.
+        <div className="stack" style={{ marginBottom: 16, gap: 8 }}>
+          <div className="notice">
+            {nightly.expiry_lots_at_risk} lots at risk of expiring (${nightly.projected_waste_value}),{" "}
+            {nightly.volume_flags} dispensing flags, {nightly.early_refill_flags} early refills,{" "}
+            {nightly.transfer_suggestions} transfer suggestions, {nightly.reorder_suggestions} to reorder.
+            See Alerts.
+          </div>
+          {/* A feed that could not be read is reported as such. Folding it into
+              "0 recalls" would turn an outage into a clean bill of health. */}
+          {nightly.recalls.checked === null ? (
+            <div className="notice critical">
+              Recalls were not checked: {nightly.recalls.error}
+            </div>
+          ) : (
+            <div className="notice">
+              {nightly.recalls.checked} recall notices checked
+              {nightly.recalls.quarantined ? `, ${nightly.recalls.quarantined} lots quarantined` : ""}
+              {nightly.recalls.needs_review ? `, ${nightly.recalls.needs_review} need a pharmacist to read them` : ""}.
+            </div>
+          )}
         </div>
       )}
 

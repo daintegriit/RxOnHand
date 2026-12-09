@@ -16,7 +16,7 @@ from sqlmodel import Session, select
 from app.ai.base import AIModule, ModuleResult, ModuleStatus, register
 from app.ai.forecasting import daily_demand
 from app.core.config import settings
-from app.models import AlertKind, Batch, DispenseEvent, Drug, Severity
+from app.models import AlertKind, Batch, DispenseEvent, Drug, Prescription, Severity
 from app.services.alerts import upsert_alert
 
 ANOMALY_Z = 2.5
@@ -201,7 +201,7 @@ class DispenseAnomalyModule(AIModule):
                     source_module=self.key,
                 )
 
-        early_refills = self._early_refills(session, as_of, store_id=store_id)
+        refills = self._early_refills(session, as_of, store_id=store_id)
 
         return ModuleResult(
             module=self.key,
@@ -216,20 +216,35 @@ class DispenseAnomalyModule(AIModule):
             data={
                 "as_of": as_of.isoformat(),
                 "volume_flags": sorted(volume_flags, key=lambda f: abs(f["z_score"]), reverse=True),
-                "early_refills": early_refills,
+                "early_refills": refills["flags"],
+                "early_refill_coverage": {
+                    "intervals_evaluated": refills["intervals_evaluated"],
+                    "intervals_skipped_no_prescription": refills["intervals_skipped_no_prescription"],
+                },
             },
         )
 
     def _early_refills(
         self, session: Session, as_of: date, store_id: int | None = None, days_back: int = 60
-    ) -> list[dict]:
-        """Same customer, same drug, refilled before the previous supply should have run out.
+    ) -> dict:
+        """Same customer, same drug, refilled before the previous supply ran out.
 
-        Deliberately not store-scoped by default: filling the same script at three
-        branches in one week is exactly the pattern a single-store view misses.
+        The expected interval comes from the prescription's days_supply. An
+        earlier version used the dispensed quantity as a stand-in for days,
+        which assumes one unit a day — wrong for anything taken twice daily,
+        and wrong in the direction that generates flags. Against seeded data it
+        produced six thousand of them, which is the same as producing none.
+
+        A fill with no prescription attached is not evaluated at all. We do not
+        know what interval it was supposed to cover, and inventing one is how
+        the previous version got there. The count of skipped fills is returned
+        so the number of flags can be read honestly.
+
+        Deliberately not store-scoped: filling the same script at three
+        branches in one week is exactly what a single-store view misses.
         """
         since = datetime.combine(as_of - timedelta(days=days_back), datetime.min.time())
-        statement = (
+        events = session.exec(
             select(DispenseEvent)
             .where(
                 DispenseEvent.dispensed_at >= since,
@@ -237,33 +252,64 @@ class DispenseAnomalyModule(AIModule):
                 DispenseEvent.voided_at.is_(None),
             )
             .order_by(DispenseEvent.customer_id, DispenseEvent.drug_id, DispenseEvent.dispensed_at)
-        )
-        events = session.exec(statement).all()
+        ).all()
 
         by_pair: dict[tuple[int, int], list[DispenseEvent]] = {}
         for event in events:
             by_pair.setdefault((event.customer_id, event.drug_id), []).append(event)
 
-        findings = []
+        prescriptions: dict[int, Prescription] = {}
+        findings: list[dict] = []
+        evaluated = 0
+        skipped_no_prescription = 0
+
         for (customer_id, drug_id), fills in by_pair.items():
             for previous, current in zip(fills, fills[1:]):
+                if previous.prescription_id is None:
+                    skipped_no_prescription += 1
+                    continue
+
+                script = prescriptions.get(previous.prescription_id)
+                if script is None:
+                    script = session.get(Prescription, previous.prescription_id)
+                    if script is None:
+                        skipped_no_prescription += 1
+                        continue
+                    prescriptions[previous.prescription_id] = script
+
+                expected_days = script.days_supply
+                if not expected_days or expected_days <= 0:
+                    skipped_no_prescription += 1
+                    continue
+
+                evaluated += 1
                 gap = (current.dispensed_at - previous.dispensed_at).days
-                expected = max(previous.quantity, 1)  # 1 unit/day proxy until sig parsing lands
-                if gap < expected * 0.75:
-                    drug = session.get(Drug, drug_id)
-                    findings.append(
-                        {
-                            "customer_id": customer_id,
-                            "drug_id": drug_id,
-                            "drug_name": drug.name if drug else str(drug_id),
-                            "controlled_schedule": drug.controlled_schedule if drug else None,
-                            "stores_involved": sorted({previous.store_id, current.store_id}),
-                            "days_between_fills": gap,
-                            "expected_days_supply": expected,
-                            "last_fill": current.dispensed_at.date().isoformat(),
-                        }
-                    )
-        return findings
+                # 75% of the supply is the common threshold: a few days early is
+                # a refill run, not a pattern.
+                if gap >= expected_days * 0.75:
+                    continue
+
+                drug = session.get(Drug, drug_id)
+                findings.append(
+                    {
+                        "customer_id": customer_id,
+                        "drug_id": drug_id,
+                        "drug_name": drug.name if drug else str(drug_id),
+                        "controlled_schedule": drug.controlled_schedule if drug else None,
+                        "stores_involved": sorted({previous.store_id, current.store_id}),
+                        "days_between_fills": gap,
+                        "expected_days_supply": expected_days,
+                        "days_early": expected_days - gap,
+                        "last_fill": current.dispensed_at.date().isoformat(),
+                    }
+                )
+
+        findings.sort(key=lambda f: (f["controlled_schedule"] is None, -f["days_early"]))
+        return {
+            "flags": findings,
+            "intervals_evaluated": evaluated,
+            "intervals_skipped_no_prescription": skipped_no_prescription,
+        }
 
 
 expiry_module = register(ExpiryRiskModule())

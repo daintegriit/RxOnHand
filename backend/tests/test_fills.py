@@ -352,3 +352,95 @@ def test_queue_shows_open_work_and_hides_finished_work(session, counter):
     assert open_fill.id in ids
     assert done.id not in ids
     assert rows[0]["drug_name"] == "Testazole"
+
+
+# --- early-refill detection ----------------------------------------------
+
+
+def test_early_refill_detection_uses_the_prescriptions_days_supply(session, counter):
+    """Not the dispensed quantity. Treating 30 tablets as 30 days assumes one
+    a day, which is wrong for anything taken twice daily — and wrong in the
+    direction that manufactures flags."""
+    from datetime import datetime as dt
+
+    from app.ai.risk import DispenseAnomalyModule
+
+    stock(session, counter, 400)
+    counter["script"].days_supply = 30
+    session.add(counter["script"])
+    session.commit()
+
+    # Two fills eight days apart on a 30-day script: genuinely early.
+    for days_ago in (20, 12):
+        inventory.dispense(
+            session,
+            store_id=counter["store"].id,
+            drug_id=counter["drug"].id,
+            quantity=30,
+            customer_id=counter["customer"].id,
+            prescription_id=counter["script"].id,
+            occurred_at=dt.combine(date.today() - timedelta(days=days_ago), dt.min.time()),
+        )
+    session.commit()
+
+    result = DispenseAnomalyModule().run(session, store_id=counter["store"].id)
+    flags = result["data"]["early_refills"]
+
+    assert len(flags) == 1
+    assert flags[0]["days_between_fills"] == 8
+    assert flags[0]["expected_days_supply"] == 30
+    assert flags[0]["days_early"] == 22
+
+
+def test_a_refill_on_schedule_is_not_flagged(session, counter):
+    from datetime import datetime as dt
+
+    from app.ai.risk import DispenseAnomalyModule
+
+    stock(session, counter, 400)
+    counter["script"].days_supply = 30
+    session.add(counter["script"])
+    session.commit()
+
+    for days_ago in (40, 8):   # 32 days apart on a 30-day supply
+        inventory.dispense(
+            session,
+            store_id=counter["store"].id,
+            drug_id=counter["drug"].id,
+            quantity=30,
+            customer_id=counter["customer"].id,
+            prescription_id=counter["script"].id,
+            occurred_at=dt.combine(date.today() - timedelta(days=days_ago), dt.min.time()),
+        )
+    session.commit()
+
+    result = DispenseAnomalyModule().run(session, store_id=counter["store"].id)
+    assert result["data"]["early_refills"] == []
+
+
+def test_fills_with_no_prescription_are_skipped_and_counted(session, counter):
+    """The honest branch. Without a prescription there is no expected interval,
+    and inventing one is what produced six thousand flags against seeded data.
+    The skip count is reported so the flag count can be read for what it is."""
+    from datetime import datetime as dt
+
+    from app.ai.risk import DispenseAnomalyModule
+
+    stock(session, counter, 400)
+    for days_ago in (20, 12):
+        inventory.dispense(
+            session,
+            store_id=counter["store"].id,
+            drug_id=counter["drug"].id,
+            quantity=30,
+            customer_id=counter["customer"].id,
+            occurred_at=dt.combine(date.today() - timedelta(days=days_ago), dt.min.time()),
+        )
+    session.commit()
+
+    result = DispenseAnomalyModule().run(session, store_id=counter["store"].id)
+    coverage = result["data"]["early_refill_coverage"]
+
+    assert result["data"]["early_refills"] == []
+    assert coverage["intervals_evaluated"] == 0
+    assert coverage["intervals_skipped_no_prescription"] == 1

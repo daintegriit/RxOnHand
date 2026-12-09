@@ -61,8 +61,12 @@ class OpenFDARecallSource:
         import httpx
 
         until = date.today() + timedelta(days=1)
+        # Plain spaces, not "+TO+". openFDA's docs write the range with plus
+        # signs because a plus IS the URL encoding of a space — passing one
+        # through a params dict encodes it again as %2B, which arrives as a
+        # literal plus inside the range and makes the API return 500.
         params = {
-            "search": f"report_date:[{since:%Y%m%d}+TO+{until:%Y%m%d}]",
+            "search": f"report_date:[{since:%Y%m%d} TO {until:%Y%m%d}]",
             "limit": str(min(limit, 1000)),
         }
         url = f"{self.base_url}/drug/enforcement.json"
@@ -74,10 +78,18 @@ class OpenFDARecallSource:
         # openFDA answers 404 for "nothing matched", which is not an error.
         if response.status_code == 404:
             return []
-        if response.status_code != 200:
+        if response.status_code == 429:
             raise RecallFeedUnavailable(
-                f"{url} returned {response.status_code}. "
-                "openFDA rate-limits anonymous callers; retry or add an API key."
+                f"{url} rate-limited this caller. openFDA allows a limited number "
+                "of anonymous requests per day; add an API key to raise it."
+            )
+        if response.status_code != 200:
+            # Say what happened, not what it probably was. Blaming rate limits
+            # for a 5xx sends whoever reads this looking for an API key they
+            # do not need.
+            raise RecallFeedUnavailable(
+                f"{url} returned HTTP {response.status_code}. "
+                f"Response began: {response.text[:200]!r}"
             )
         return response.json().get("results", [])
 

@@ -168,7 +168,7 @@ export const api = {
     }),
   owedFill: (id: number) => request<QueuedFill>(`/api/fills/${id}/owed`, { method: "POST" }),
   modules: () => request<ModuleMeta[]>("/api/ai/modules"),
-  runNightly: () => request<Record<string, number>>(scoped("/api/ai/nightly"), { method: "POST" }),
+  runNightly: () => request<NightlyResult>(scoped("/api/ai/nightly"), { method: "POST" }),
   transfers: () =>
     request<ModuleResult<{ suggestions: Transfer[] }>>("/api/ai/transfers/run", {
       method: "POST",
@@ -365,6 +365,17 @@ export type PullResult = {
   owed: number;
   status: FillStatus;
   partial?: boolean;
+};
+export type NightlyResult = {
+  expiry_lots_at_risk: number;
+  projected_waste_value: number;
+  volume_flags: number;
+  early_refill_flags: number;
+  transfer_suggestions: number;
+  reorder_suggestions: number;
+  /** `checked: null` with an `error` means the openFDA feed could not be read —
+   *  which is not the same as "no recalls", and must not read like it. */
+  recalls: { checked: number | null; quarantined?: number; needs_review?: number; error?: string };
 };
 export type Suggestion = {
   drug_id: number;
