@@ -76,14 +76,33 @@ put a clinical hold back on the bench without anyone deciding to.
 `GET /api/ai/modules` returns this same table at runtime. Keep it honest — it's the
 one place the system says what it can't do.
 
-## Running it
+## Deploying
+
+`docs/DEPLOY.md` has the full path to a public URL. The short version:
+
+```bash
+cp .env.docker.example .env.docker   # fill in JWT_SECRET and POSTGRES_PASSWORD
+docker compose --env-file .env.docker up --build
+docker compose --env-file .env.docker exec api python -m app.seed
+```
+
+The frontend serves the API at `/api` on its own origin, so CORS and
+cross-origin tokens don't exist in the deployed shape. The API migrates before
+it serves and refuses to start against a schema it doesn't match.
+
+## Running it locally
 
 ```bash
 make setup      # venv + pip install + npm install + .env
-make seed       # builds a 4-branch chain with 420 days of simulated dispensing
+make migrate    # build the schema from migrations
+make seed       # 12 branches, 17 drugs, 330 days of simulated dispensing
 make api        # http://localhost:8017  (docs at /docs)
 make web        # http://localhost:3017
 ```
+
+`make reset` rebuilds the demo database from scratch. It is not an upgrade
+path — `make migrate` is. Deleting the database stopped being a routine step
+when migrations landed.
 
 Or in VS Code: **Run and Debug → API (uvicorn, reload)**, then `npm run dev` in
 `frontend/`. Recommended extensions and a launch config are committed in `.vscode/`.
@@ -92,9 +111,14 @@ Seed logins (password `pharmacy123`):
 
 | Account | Role | Home branch |
 |---|---|---|
-| `pharmacist@rxpulse.local` | pharmacist | Lindenhurst |
-| `tech@rxpulse.local` | technician | Lindenhurst |
-| `manager@rxpulse.local` | admin | Bay Shore |
+| `pharmacist@rxpulse.local` | pharmacist | Clifton |
+| `tech@rxpulse.local` | technician | Clifton |
+| `manager@rxpulse.local` | admin | Newark Ironbound |
+
+Use the **Viewing** dropdown to switch branches. Montclair is deliberately short
+on amlodipine and Cherry Hill is sitting on a levothyroxine lot that will expire
+unsold, so the forecasting, transfer and expiry modules have something real to
+find.
 
 The customer lookup is at `/` and needs no account. It asks the browser for a
 location to sort branches by distance.

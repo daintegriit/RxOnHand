@@ -1,0 +1,32 @@
+# Overlay for a public deployment. Adds Caddy in front for automatic TLS and
+# stops publishing the web container's port directly.
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml \
+#     --env-file .env.docker up -d --build
+#
+# Caddy obtains and renews a Let's Encrypt certificate on its own, which is the
+# whole reason it is here rather than nginx with certbot.
+
+services:
+  web:
+    ports: []          # Caddy is the only thing listening on the host now
+
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN, e.g. rxpulse.example.com}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL for certificate expiry notices}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data        # certificates live here; losing this re-issues them
+      - caddy-config:/config
+    depends_on:
+      web: {condition: service_healthy}
+    restart: unless-stopped
+
+volumes:
+  caddy-data:
+  caddy-config:

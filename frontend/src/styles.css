@@ -304,3 +304,21 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* ---------- demo banner ---------- */
+
+/* Spans both shell columns so it reads as a property of the system, not of a
+   page. Deliberately not dismissible: a dismissed warning is no warning. */
+.demo-banner {
+  grid-column: 1 / -1;
+  background: var(--caution);
+  color: #fff;
+  font-size: 13px;
+  padding: 7px calc(var(--space) * 2);
+  text-align: center;
+  letter-spacing: 0.01em;
+}
+
+@media (max-width: 780px) {
+  .demo-banner { font-size: 12px; }
+}

@@ -3,9 +3,14 @@
 Ordered by what unblocks the most, not by what's most interesting.
 
 ## 1. Before anyone else touches the database
-- Alembic migrations (`create_all` is fine for exactly one developer).
-- Real `JWT_SECRET` handling and refresh tokens.
-- Move the public rate limiter out of process memory.
+- ~~Alembic migrations.~~ **Done** — `make migrate`; the app refuses to serve
+  against a schema it doesn't match.
+- ~~Real `JWT_SECRET` handling and refresh tokens.~~ **Done** — production
+  startup rejects the dev key, a CORS wildcard and SQLite.
+- ~~Move the public rate limiter out of process memory.~~ **Done** — Redis when
+  configured, with correct caller identity behind proxies.
+- Token revocation. A stolen refresh token is good for 14 days and there is
+  currently no way to kill it. Needs a `jti` claim and a denylist.
 
 ## 2. Finish the operational loop
 - ~~Prescription fill workflow (queue → verify → dispense → pickup), including partial
