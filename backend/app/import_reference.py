@@ -116,15 +116,18 @@ def import_stores(
                     continue      # a store with no coordinates cannot be searched
 
                 latitude, longitude = coords
-                city_counts[key] = city_counts.get(key, 0) + 1
+                # Name from the count BEFORE this branch is added: incrementing
+                # first made the very first store in a city read as the second.
+                nth = city_counts.get(key, 0)
+                store_name = (
+                    f"RxPulse {site.city}" if nth == 0
+                    else f"RxPulse {site.city} {chr(ord('A') + nth)}"
+                )
+                city_counts[key] = nth + 1
                 existing_npis.add(site.npi)
                 session.add(
                     Store(
-                        name=(
-                            f"RxPulse {site.city}"
-                            if city_counts.get(key, 0) == 0
-                            else f"RxPulse {site.city} {chr(ord('A') + city_counts[key])}"
-                        ),
+                        name=store_name,
                         street=site.street,
                         city=site.city,
                         state=site.state,
@@ -138,8 +141,7 @@ def import_stores(
                 )
                 created += 1
                 state_created += 1
-                suffix = f" #{city_counts[key]}" if city_counts[key] > 1 else ""
-                print(f"  {site.city}, {site.state}{suffix}  ({latitude:.4f}, {longitude:.4f})  NPI {site.npi}")
+                print(f"  {store_name:<30} ({latitude:.4f}, {longitude:.4f})  NPI {site.npi}")
 
     session.commit()
     return created
@@ -175,35 +177,44 @@ def import_drugs(session: Session, fetch=http_fetch) -> int:
             print(f"  no products found for {generic}", file=sys.stderr)
             continue
 
-        # Prefer a product with a strength: the directory contains entries with
-        # the field empty, and a drug with no strength is not dispensable.
+        # A drug with no strength is not dispensable; the directory has entries
+        # with the field empty.
         usable = [p for p in products if p.strength] or products
-        chosen = usable[0]
-        if chosen.product_ndc in existing:
-            continue
 
-        supplier = suppliers[index % len(suppliers)]
-        session.add(
-            Drug(
-                ndc_code=chosen.product_ndc,
-                name=chosen.name,
-                generic_name=chosen.generic_name,
-                brand_names=chosen.brand_names,
-                form=chosen.dosage_form or "tablet",
-                strength=chosen.strength or "",
-                requires_rx=chosen.generic_name != "ibuprofen",
-                controlled_schedule=chosen.dea_schedule,
-                # openFDA publishes no price. These are placeholders the seeder
-                # overwrites; real acquisition costs would come from NADAC.
-                unit_cost=0.10,
-                unit_price=0.45,
-                supplier_id=supplier.id,
-                lead_time_days=supplier.lead_time_days,
+        # Take the generic and, where one exists, a brand of the same thing.
+        # The price gap between them is the whole reason the customer-facing
+        # comparison exists, and picking whichever happened to sort first lost
+        # it — three of the fifteen imported as brand-only.
+        generic = next((p for p in usable if not p.brand_names), None)
+        brand = next((p for p in usable if p.brand_names), None)
+        picks = [p for p in (generic, brand) if p is not None] or usable[:1]
+
+        for pick in picks:
+            if pick.product_ndc in existing:
+                continue
+            supplier = suppliers[index % len(suppliers)]
+            session.add(
+                Drug(
+                    ndc_code=pick.product_ndc,
+                    name=pick.name,
+                    generic_name=pick.generic_name,
+                    brand_names=pick.brand_names,
+                    form=pick.dosage_form or "tablet",
+                    strength=pick.strength or "",
+                    requires_rx=pick.generic_name != "ibuprofen",
+                    controlled_schedule=pick.dea_schedule,
+                    # openFDA publishes no price. Placeholders the seeder
+                    # overwrites; real costs would come from CMS's NADAC file.
+                    unit_cost=0.10,
+                    unit_price=0.45,
+                    supplier_id=supplier.id,
+                    lead_time_days=supplier.lead_time_days,
+                )
             )
-        )
-        existing.add(chosen.product_ndc)
-        created += 1
-        print(f"  {chosen.product_ndc:<14} {chosen.name} {chosen.strength} ({chosen.dosage_form})")
+            existing.add(pick.product_ndc)
+            created += 1
+            kind = "brand  " if pick.brand_names else "generic"
+            print(f"  {kind} {pick.product_ndc:<14} {pick.name} {pick.strength} ({pick.dosage_form})")
 
     session.commit()
     return created

@@ -364,7 +364,8 @@ def seed(days: int = DAYS_OF_HISTORY) -> None:
 
         totals = {s.name: sum(v for (sid, _), v in stock.items() if sid == s.id) for s in stores}
         print("Seeded RxPulse demo chain")
-        print(f"  stores     {len(stores)} across New Jersey and New York")
+        states = sorted({s.state for s in stores})
+        print(f"  stores     {len(stores)} across {', '.join(states)}")
         print(f"  drugs      {len(drugs)}")
         print(f"  customers  {len(customers)}")
         print(f"  history    {days} days ending {today.isoformat()}")
