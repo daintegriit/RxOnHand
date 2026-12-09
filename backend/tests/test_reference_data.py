@@ -263,3 +263,29 @@ def test_prescription_status_comes_from_the_marketing_category(category, expect_
     """Guessing from the drug name fails in both directions: ibuprofen is over
     the counter at 200 mg and prescription-only at 600 mg, same name."""
     assert rd.parse_product(ndc_record(marketing_category=category)).is_otc is expect_otc
+
+
+def test_extended_release_is_not_comparable_to_immediate_release():
+    """OxyContin 20 mg and oxycodone 20 mg look like the same product at two
+    prices. They are different drugs with different dosing. The display form
+    is truncated at the first comma, which erases exactly the word that
+    distinguishes them."""
+    immediate = rd.parse_product(ndc_record(
+        product_ndc="1", generic_name="Oxycodone Hydrochloride",
+        brand_name="Oxycodone Hydrochloride", dosage_form="TABLET"))
+    extended = rd.parse_product(ndc_record(
+        product_ndc="2", generic_name="Oxycodone Hydrochloride",
+        brand_name="Oxycontin", dosage_form="TABLET, FILM COATED, EXTENDED RELEASE"))
+
+    assert immediate.dosage_form == extended.dosage_form == "tablet"
+    assert immediate.comparable_key != extended.comparable_key
+
+
+def test_a_cosmetic_coating_difference_does_not_split_a_real_pair():
+    """The reverse failure: being too strict would stop atorvastatin pairing
+    with Lipitor because one record says 'TABLET' and the other
+    'TABLET, FILM COATED'."""
+    plain = rd.parse_product(ndc_record(product_ndc="1", dosage_form="TABLET"))
+    coated = rd.parse_product(ndc_record(
+        product_ndc="2", brand_name="Lipitor", dosage_form="TABLET, FILM COATED"))
+    assert plain.comparable_key == coated.comparable_key

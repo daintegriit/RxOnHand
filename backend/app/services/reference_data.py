@@ -77,6 +77,11 @@ class DrugProduct:
     dea_schedule: str | None
     labeler: str
     marketing_category: str = ""
+    # The full form as openFDA states it. dosage_form above is truncated at the
+    # first comma for display, which is fine for a label and wrong for deciding
+    # whether two products are the same thing: it turns both "TABLET" and
+    # "TABLET, FILM COATED, EXTENDED RELEASE" into "tablet".
+    full_dosage_form: str = ""
 
     @property
     def is_otc(self) -> bool:
@@ -93,9 +98,16 @@ class DrugProduct:
         """What has to match for two products to be worth comparing on price.
 
         A generic at 50 ug beside a brand at 88 ug is not a price comparison,
-        it is two different prescriptions.
+        it is two different prescriptions. Neither is immediate-release
+        oxycodone beside extended-release OxyContin at the same strength —
+        which is why this uses the full dosage form and not the truncated one.
         """
-        return (self.strength.strip().lower(), self.dosage_form.strip().lower())
+        form = (self.full_dosage_form or self.dosage_form).strip().lower()
+        # Release profile is the part that matters and the part the truncation
+        # throws away. Normalise the rest so punctuation differences don't
+        # split products that really are the same.
+        extended = any(w in form for w in ("extended release", "delayed release", "er", "xr"))
+        return (self.strength.strip().lower(), f"{form.split(',')[0]}|{'ER' if extended else 'IR'}")
 
 
 # --- NPPES ----------------------------------------------------------------
@@ -281,6 +293,7 @@ def parse_product(record: dict) -> DrugProduct | None:
         dea_schedule=(record.get("dea_schedule") or "").strip() or None,
         labeler=(record.get("labeler_name") or "").strip(),
         marketing_category=(record.get("marketing_category") or "").strip(),
+        full_dosage_form=(record.get("dosage_form") or "").strip(),
     )
 
 
