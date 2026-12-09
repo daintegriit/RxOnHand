@@ -70,7 +70,7 @@ put a clinical hold back on the bench without anyone deciding to.
 | Purchase ordering | **Implemented** | Forecast-driven reorder suggestions, draft → submit → receive with lot and expiry capture, partial deliveries, and held fills released automatically when their stock lands |
 | Fill workflow | **Implemented** | Queue → pull (FEFO, partial-fill aware) → pharmacist verify → pickup, with refill accounting and cancel-with-restock |
 | Recall matching | **Implemented** | Matches the openFDA enforcement feed by NDC and lot code; quarantines confident matches, flags unreadable notices for a pharmacist rather than guessing |
-| Natural-language assistant | Planned | Query whitelist defined; needs the executor, role scoping, then a model |
+| Natural-language assistant | **Implemented** | Plans over a whitelist of server-side reads; the model never sees the database and cannot raise a row limit, name a table or reach a query its caller's role was not shown. Patient queries need a pharmacist, are audited, and their rows are never sent to the model. Works with no model configured — the queries can be asked by name |
 | Allergy, adherence, duplicate therapy | **Implemented** | Allergy matched against openFDA pharmacologic class; adherence by proportion of days covered; duplicate therapy within a class. Anything it cannot interpret is reported as unverified, never as clear |
 | Drug-drug interactions | **Deliberately absent** | Needs a maintained clinical source. An interaction checker on an unvetted source is worse than none, because staff stop checking themselves |
 

@@ -56,15 +56,36 @@ Still open:
 - `Customer.allergies` is free text. Structuring it would remove most of the
   "could not interpret" cases, which are currently the main limit.
 
-## 5. Assistant (module, planned)
-Build in this order and don't skip ahead:
-1. `QUERY_TOOLS` executor over the existing whitelist.
-2. Role scoping per tool (a technician's assistant can't read prescription notes).
-3. Audit logging on every customer record touched.
-4. Only then, the model layer that plans over the tools.
+## 5. Assistant (module, implemented)
+Built in the order the plan said, and the order mattered: whitelist, executor, role
+scoping, audit, then the model. `app/ai/queries.py` is the boundary and
+`app/ai/assistant.py` is the convenience on top of it.
 
-The model never sees the database. It emits an intent against the whitelist; the server
-executes it. Anything else is a prompt-injection path into patient data.
+The model never sees the database. It names a query and supplies parameters; the server
+owns the query text, validates the parameters, checks the caller's role against the
+signed-in user, writes the audit row and then reads. The planner cannot write SQL, name
+a table, name a role or a user, raise a row limit, or reach a query its caller's role
+was not shown.
+
+Two properties worth keeping if this is ever refactored:
+
+- **Rows from a patient query never go back to the model.** The pharmacist gets the
+  table and nobody gets prose about it. That gives up the sentence people actually want
+  from an assistant, and it is still right: prose about a patient means the record
+  leaves the pharmacy. The planner's own closing text is discarded for those turns too,
+  because a model that knows a patient query ran will write "three fills since August"
+  from the shape of the conversation alone.
+- **The assistant is not reachable through the generic module runner.** Every other
+  module takes its parameters from the request body; this one's most important
+  parameter is who is asking, and a body-supplied user would let a technician ask as a
+  pharmacist by typing another id. `run()` refuses and says where to go instead.
+
+Still open:
+- The query set is deliberately small. Each addition is a read somebody could be
+  talked into, so add them one at a time with a test.
+- `tests/test_assistant.py` drives the real executor with a scripted planner, on the
+  assumption that the planner is the part that gets talked into things. Keep that
+  shape: testing the planner's good behaviour proves nothing about the boundary.
 
 ## 6. If this becomes a paper
 The honest research question here isn't "can an LLM run a pharmacy". It's narrower and

@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import (
     alerts,
+    assistant,
     auth,
     catalog,
     customers,
@@ -68,7 +69,8 @@ async def security_headers(request: Request, call_next):
 
 
 for module in (
-    auth, stores, catalog, stock, customers, fills, purchasing, alerts, intelligence, public,
+    auth, stores, catalog, stock, customers, fills, purchasing, alerts, intelligence,
+    assistant, public,
 ):
     app.include_router(module.router)
 
