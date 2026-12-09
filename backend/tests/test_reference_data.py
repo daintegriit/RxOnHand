@@ -216,3 +216,50 @@ def test_a_biologic_is_findable():
     )]}
     got = rd.fetch_products(lambda url, params: payload, "insulin glargine")
     assert len(got) == 1 and got[0].name == "Lantus"
+
+
+# --- brand detection and pairing -----------------------------------------
+
+
+@pytest.mark.parametrize(
+    "generic,brand_field,expected,why",
+    [
+        ("Prednisone", "Prednisone Tablets, Usp, 5 MG", "",
+         "openFDA puts the generic description in brand_name"),
+        ("Ibuprofen", "Ibuprofen 200mg Caplets", "", "generic plus packaging words"),
+        ("Levothyroxine Sodium", "Levothyroxine Sodium", "", "identical"),
+        ("Atorvastatin Calcium", "Lipitor", "Lipitor", "a real brand"),
+        ("Albuterol Sulfate", "Ventolin HFA", "Ventolin HFA", "a real brand"),
+    ],
+)
+def test_a_generic_restated_is_not_a_brand(generic, brand_field, expected, why):
+    """Comparing the two strings for equality misses the common case, and the
+    result is a generic imported and priced as though it were a brand."""
+    product = rd.parse_product(ndc_record(generic_name=generic, brand_name=brand_field))
+    assert product.brand_names == expected, why
+
+
+def test_products_are_comparable_only_at_the_same_strength_and_form():
+    """A generic at 50 ug beside a brand at 88 ug is two prescriptions, not a
+    price comparison."""
+    same = ndc_record(product_ndc="1", brand_name="Lipitor")
+    other_strength = ndc_record(
+        product_ndc="2", brand_name="Unithroid",
+        active_ingredients=[{"name": "X", "strength": "88 ug/1"}])
+    other_form = ndc_record(product_ndc="3", brand_name="Xanax", dosage_form="SOLUTION")
+
+    generic = rd.parse_product(ndc_record(product_ndc="0"))
+    assert rd.parse_product(same).comparable_key == generic.comparable_key
+    assert rd.parse_product(other_strength).comparable_key != generic.comparable_key
+    assert rd.parse_product(other_form).comparable_key != generic.comparable_key
+
+
+@pytest.mark.parametrize(
+    "category,expect_otc",
+    [("OTC MONOGRAPH FINAL", True), ("OTC MONOGRAPH NOT FINAL", True),
+     ("ANDA", False), ("NDA", False), ("BLA", False), ("", False)],
+)
+def test_prescription_status_comes_from_the_marketing_category(category, expect_otc):
+    """Guessing from the drug name fails in both directions: ibuprofen is over
+    the counter at 200 mg and prescription-only at 600 mg, same name."""
+    assert rd.parse_product(ndc_record(marketing_category=category)).is_otc is expect_otc

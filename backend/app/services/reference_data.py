@@ -76,6 +76,26 @@ class DrugProduct:
     strength: str
     dea_schedule: str | None
     labeler: str
+    marketing_category: str = ""
+
+    @property
+    def is_otc(self) -> bool:
+        """openFDA's marketing category is the authority on this.
+
+        Guessing from the drug name gets it wrong in both directions:
+        ibuprofen is over the counter at 200 mg and prescription-only at
+        600 mg, and the name is identical.
+        """
+        return "OTC" in self.marketing_category.upper()
+
+    @property
+    def comparable_key(self) -> tuple[str, str]:
+        """What has to match for two products to be worth comparing on price.
+
+        A generic at 50 ug beside a brand at 88 ug is not a price comparison,
+        it is two different prescriptions.
+        """
+        return (self.strength.strip().lower(), self.dosage_form.strip().lower())
 
 
 # --- NPPES ----------------------------------------------------------------
@@ -220,6 +240,26 @@ def _clean_strength(active_ingredients: list[dict]) -> str:
     return cleaned.replace("[iU]", "U").strip()
 
 
+def _is_generic_restated(brand: str, generic: str) -> bool:
+    """True when the 'brand name' is really just the generic with packaging
+    words round it.
+
+    openFDA frequently puts something like "Prednisone Tablets, USP, 5 MG" in
+    brand_name. Comparing the two strings for equality does not catch that, and
+    the result is a generic imported and priced as though it were a brand.
+    """
+    if not brand:
+        return True
+    brand_l, generic_l = brand.lower(), generic.lower()
+    if brand_l == generic_l:
+        return True
+    # A real brand is a different word. Lipitor does not contain
+    # "atorvastatin calcium"; "Prednisone Tablets, USP" does contain
+    # "prednisone".
+    head = generic_l.split()[0]
+    return head in brand_l
+
+
 def parse_product(record: dict) -> DrugProduct | None:
     ndc = (record.get("product_ndc") or "").strip()
     generic = (record.get("generic_name") or "").strip()
@@ -229,8 +269,7 @@ def parse_product(record: dict) -> DrugProduct | None:
         return None   # bulk ingredient, not a dispensable product
 
     brand = (record.get("brand_name") or "").strip()
-    # When the brand name is just the generic restated, there is no brand.
-    brand_names = "" if brand.lower() == generic.lower() else brand
+    brand_names = "" if _is_generic_restated(brand, generic) else brand
 
     return DrugProduct(
         product_ndc=ndc,
@@ -241,6 +280,7 @@ def parse_product(record: dict) -> DrugProduct | None:
         strength=_clean_strength(record.get("active_ingredients") or []),
         dea_schedule=(record.get("dea_schedule") or "").strip() or None,
         labeler=(record.get("labeler_name") or "").strip(),
+        marketing_category=(record.get("marketing_category") or "").strip(),
     )
 
 

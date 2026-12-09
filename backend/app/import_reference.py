@@ -186,7 +186,17 @@ def import_drugs(session: Session, fetch=http_fetch) -> int:
         # comparison exists, and picking whichever happened to sort first lost
         # it — three of the fifteen imported as brand-only.
         generic = next((p for p in usable if not p.brand_names), None)
-        brand = next((p for p in usable if p.brand_names), None)
+        # A brand is only worth importing alongside the generic when it is the
+        # same strength in the same form. Otherwise the "comparison" shown to a
+        # customer is 50 ug against 88 ug, which is two prescriptions, not a
+        # price difference.
+        brand = None
+        if generic is not None:
+            brand = next(
+                (p for p in usable
+                 if p.brand_names and p.comparable_key == generic.comparable_key),
+                None,
+            )
         picks = [p for p in (generic, brand) if p is not None] or usable[:1]
 
         for pick in picks:
@@ -201,7 +211,7 @@ def import_drugs(session: Session, fetch=http_fetch) -> int:
                     brand_names=pick.brand_names,
                     form=pick.dosage_form or "tablet",
                     strength=pick.strength or "",
-                    requires_rx=pick.generic_name != "ibuprofen",
+                    requires_rx=not pick.is_otc,
                     controlled_schedule=pick.dea_schedule,
                     # openFDA publishes no price. Placeholders the seeder
                     # overwrites; real costs would come from CMS's NADAC file.
