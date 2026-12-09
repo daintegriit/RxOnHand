@@ -9,10 +9,14 @@ __pycache__/
 *.db
 *.db-journal
 
-# Secrets. .env.example is committed; .env never is.
+# Secrets. Real env files never; the *.example templates always.
+# Order matters: the negations must follow the pattern they undo, and
+# `.env.*` is wide enough to swallow `.env.docker.example` without them.
 .env
 .env.*
 !.env.example
+!.env.docker.example
+!*.env.example
 
 # Node
 node_modules/
@@ -24,6 +28,3 @@ dist/
 
 # TypeScript incremental build cache
 *.tsbuildinfo
-
-# Docker env files hold real secrets.
-.env.docker
