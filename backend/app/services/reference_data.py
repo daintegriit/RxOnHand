@@ -163,7 +163,11 @@ def fetch_pharmacies(
             "skip": str(skip),
         },
     )
-    return parse_pharmacies(payload)
+    # NPPES matches `state` against any address on the record, mailing
+    # included, so a pharmacy operating in California with a New Jersey
+    # mailing address comes back from a New Jersey search. Filter on the
+    # practice address, which is the only one that is a counter.
+    return [p for p in parse_pharmacies(payload) if p.state == state.upper()]
 
 
 # --- Census geocoder ------------------------------------------------------
@@ -245,14 +249,35 @@ def parse_products(payload: dict) -> list[DrugProduct]:
     return [p for p in products if p is not None]
 
 
-def fetch_products(fetch: Fetcher, generic_name: str, limit: int = 5) -> list[DrugProduct]:
+def exact_generic(products: list[DrugProduct], wanted: str) -> list[DrugProduct]:
+    """Keep only products whose generic name IS the wanted one.
+
+    A substring search for "albuterol sulfate" also matches "Ipratropium
+    Bromide and Albuterol Sulfate", which is a different drug with a different
+    indication. Combination products are filtered out here rather than being
+    quietly accepted as the thing that was asked for.
+    """
+    target = wanted.strip().lower()
+    return [p for p in products if p.generic_name.strip().lower() == target]
+
+
+def fetch_products(fetch: Fetcher, generic_name: str, limit: int = 20) -> list[DrugProduct]:
+    """Look up one generic in the NDC directory.
+
+    No marketing_category filter. Restricting to ANDA returns only generics,
+    which silently excludes every biologic — insulin among them, since it is
+    licensed under a BLA. The exact-name filter below does the narrowing that
+    the category filter was wrongly being used for.
+
+    Spaces, not '+', in the search value: a plus in a params dict is encoded
+    as %2B and arrives as a literal plus, which openFDA answers with a 500.
+    """
     payload = fetch(
         OPENFDA_NDC_URL,
         {
-            # Spaces, not '+'. A plus in a params dict is encoded as %2B and
-            # arrives as a literal plus, which openFDA answers with a 500.
-            "search": f'generic_name:"{generic_name}" AND marketing_category:"ANDA"',
+            "search": f'generic_name:"{generic_name}"',
             "limit": str(min(limit, 100)),
         },
     )
-    return parse_products(payload)
+    products = parse_products(payload)
+    return exact_generic(products, generic_name) or products

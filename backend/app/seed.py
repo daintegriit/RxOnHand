@@ -29,6 +29,12 @@ from app.services import fills as workflow
 from app.services import inventory
 
 DAYS_OF_HISTORY = 330
+
+# The forecaster's rolling-origin backtest needs 60 days of training plus four
+# 7-day folds. Below this it reports "insufficient_history" and the whole
+# intelligence layer has nothing to say, so the floor is enforced rather than
+# left as a footnote.
+MIN_HISTORY_DAYS = 95
 RNG = np.random.default_rng(20260910)
 random.seed(20260910)
 
@@ -101,10 +107,13 @@ DOW_SHAPE = np.array([1.15, 1.05, 1.0, 1.0, 1.10, 0.75, 0.35])  # Mon..Sun
 # lands first, then the demand behind it evaporates: dead stock with a real cause.
 DEAD_STOCK_DRUG = "Levothyroxine"
 DEAD_STOCK_STORE_INDEX = 5          # Cherry Hill, a small branch
-BULK_BUY_OFFSET = DAYS_OF_HISTORY - 75
+# Fractions of the run, not fixed offsets from the default length: with a
+# shorter --days these would otherwise land past the end and the scenario
+# would silently never happen.
+BULK_BUY_FRACTION = 0.77
+COLLAPSE_FRACTION = 0.82
 BULK_BUY_UNITS = 1400
 BULK_BUY_SHELF_LIFE = 155           # expires ~80 days out, inside the alert window
-COLLAPSE_OFFSET = DAYS_OF_HISTORY - 60
 COLLAPSE_FACTOR = 0.08
 
 
@@ -125,7 +134,7 @@ def wipe(session: Session, keep_reference: bool = False) -> None:
     session.commit()
 
 
-def seed() -> None:
+def seed(days: int = DAYS_OF_HISTORY) -> None:
     ensure_schema()
     with Session(engine) as session:
         imported_stores = session.exec(select(Store)).all()
@@ -134,7 +143,9 @@ def seed() -> None:
 
         wipe(session, keep_reference=using_reference)
         today = date.today()
-        start = today - timedelta(days=DAYS_OF_HISTORY)
+        start = today - timedelta(days=days)
+        bulk_buy_offset = int(days * BULK_BUY_FRACTION)
+        collapse_offset = int(days * COLLAPSE_FRACTION)
 
         if using_reference:
             # Real sites and real products. NPPES knows where a pharmacy is,
@@ -262,24 +273,24 @@ def seed() -> None:
         dry_store = nth_store(1).id
         dry_drug = next((d.id for d in drugs if "amlodipine" in d.generic_name.lower()), None)
 
-        for offset in range(DAYS_OF_HISTORY):
+        for offset in range(days):
             day = start + timedelta(days=offset)
             stamp = datetime.combine(day, datetime.min.time()) + timedelta(hours=random.randint(9, 18))
-            growth = 1 + 0.12 * (offset / DAYS_OF_HISTORY)
+            growth = 1 + 0.12 * (offset / days)
 
             for store in stores:
                 for drug in drugs:
                     expected = base_units[drug.id] * scale[store.id] * growth * DOW_SHAPE[day.weekday()]
-                    if "amoxicillin" in drug.generic_name.lower() and 240 <= offset < 270 and store.id in (nth_store(0).id, nth_store(2).id):
+                    if "amoxicillin" in drug.generic_name.lower() and int(days * 0.72) <= offset < int(days * 0.82) and store.id in (nth_store(0).id, nth_store(2).id):
                         expected *= 3.2
 
                     dead_stock_case = (
                         DEAD_STOCK_DRUG.lower() in drug.generic_name.lower()
                         and store.id == nth_store(DEAD_STOCK_STORE_INDEX).id
                     )
-                    if dead_stock_case and offset >= COLLAPSE_OFFSET:
+                    if dead_stock_case and offset >= collapse_offset:
                         expected *= COLLAPSE_FACTOR
-                    if dead_stock_case and offset == BULK_BUY_OFFSET:
+                    if dead_stock_case and offset == bulk_buy_offset:
                         inventory.receive_stock(
                             session, store_id=store.id, drug_id=drug.id,
                             lot_number=f"BULK{day.strftime('%y%m')}",
@@ -295,7 +306,7 @@ def seed() -> None:
                     starving_branch = (
                         dry_drug is not None
                         and key == (dry_store, dry_drug)
-                        and offset > DAYS_OF_HISTORY - 25
+                        and offset > days - 25
                     )
 
                     if held < units + expected * 8 and not starving_branch:
@@ -348,18 +359,41 @@ def seed() -> None:
             if stage == 2 and fill.status.value == "awaiting_verification":
                 workflow.verify(session, fill, pharmacist=pharmacist)
                 session.commit()
+            if offset and offset % 50 == 0:
+                print(f"    ...{offset}/{days} days", flush=True)
 
         totals = {s.name: sum(v for (sid, _), v in stock.items() if sid == s.id) for s in stores}
         print("Seeded RxPulse demo chain")
         print(f"  stores     {len(stores)} across New Jersey and New York")
         print(f"  drugs      {len(drugs)}")
         print(f"  customers  {len(customers)}")
-        print(f"  history    {DAYS_OF_HISTORY} days ending {today.isoformat()}")
+        print(f"  history    {days} days ending {today.isoformat()}")
         for name, units in totals.items():
             print(f"    {name:<28} {units:>7,} units on hand")
         print(f"  queue      {queued} fills waiting at {nth_store(0).name}")
         print("  logins     pharmacist@ / tech@ / manager@rxpulse.local  (password: pharmacy123)")
 
 
+def main() -> None:
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Simulate dispensing history.")
+    parser.add_argument(
+        "--days", type=int, default=DAYS_OF_HISTORY,
+        help=(
+            f"Days of history to simulate (minimum {MIN_HISTORY_DAYS}). "
+            "Seeding cost is stores x drugs x days, so a larger chain is "
+            "worth trading against a shorter history."
+        ),
+    )
+    args = parser.parse_args()
+    if args.days < MIN_HISTORY_DAYS:
+        raise SystemExit(
+            f"--days must be at least {MIN_HISTORY_DAYS}: below that the "
+            "forecaster cannot backtest and reports no result at all."
+        )
+    seed(days=args.days)
+
+
 if __name__ == "__main__":
-    seed()
+    main()

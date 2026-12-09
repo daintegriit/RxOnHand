@@ -39,10 +39,12 @@ reset:
 # (openFDA NDC directory). Slow and rate-limited; `make seed` keeps whatever
 # this imported, so it only needs running once.
 import-reference:
-	cd backend && . .venv/bin/activate && python -m app.import_reference --states NJ NY --stores 12
+	cd backend && . .venv/bin/activate && python -m app.import_reference \
+		--states $(or $(states),NJ NY CT) --stores $(or $(stores),24) --per-city $(or $(percity),1)
 
+# make seed days=180   — shorter history for a larger chain
 seed:
-	cd backend && . .venv/bin/activate && python -m app.seed
+	cd backend && . .venv/bin/activate && python -m app.seed $(if $(days),--days $(days),)
 
 api:
 	cd backend && . .venv/bin/activate && uvicorn app.main:app --reload --port 8017

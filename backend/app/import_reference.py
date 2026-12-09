@@ -59,23 +59,35 @@ def http_fetch(url: str, params: dict[str, str]) -> dict:
     return response.json()
 
 
-def import_stores(session: Session, states: list[str], wanted: int, fetch=http_fetch) -> int:
-    """Real pharmacy sites, one per city, geocoded.
+def import_stores(
+    session: Session,
+    states: list[str],
+    wanted: int,
+    per_city: int = 1,
+    fetch=http_fetch,
+) -> int:
+    """Real pharmacy sites, geocoded, spread across cities.
 
-    One per city on purpose: NPPES returns results in registration order, and
-    the first fifty pharmacies in New Jersey are mostly in the same few towns.
-    A chain whose twelve branches sit in three municipalities makes the
-    distance search meaningless.
+    Capping branches per city is deliberate: NPPES returns results in
+    registration order, so the first few hundred pharmacies in a state cluster
+    into a handful of towns. A chain whose branches sit in three municipalities
+    makes the distance search meaningless.
+
+    Branches are allocated round-robin across the states rather than filling
+    one before starting the next, so asking for thirty across the tri-state
+    area gives roughly ten each instead of thirty in New Jersey.
     """
     existing_npis = {
         npi for (npi,) in session.exec(select(Store.npi).where(Store.npi.is_not(None))).all()
     }
-    seen_cities: set[tuple[str, str]] = set()
+    city_counts: dict[tuple[str, str], int] = {}
     created = 0
+    per_state_target = max(wanted // max(len(states), 1), 1)
 
     for state in states:
+        state_created = 0
         skip = 0
-        while created < wanted and skip < 600:
+        while created < wanted and state_created < per_state_target and skip < 1000:
             try:
                 sites = rd.fetch_pharmacies(fetch, state=state, limit=200, skip=skip)
             except Exception as exc:  # noqa: BLE001
@@ -86,12 +98,12 @@ def import_stores(session: Session, states: list[str], wanted: int, fetch=http_f
             skip += 200
 
             for site in sites:
-                if created >= wanted:
+                if created >= wanted or state_created >= per_state_target:
                     break
                 if site.npi in existing_npis:
                     continue
                 key = (site.city.lower(), site.state)
-                if key in seen_cities:
+                if city_counts.get(key, 0) >= per_city:
                     continue
 
                 coords = None
@@ -104,11 +116,15 @@ def import_stores(session: Session, states: list[str], wanted: int, fetch=http_f
                     continue      # a store with no coordinates cannot be searched
 
                 latitude, longitude = coords
-                seen_cities.add(key)
+                city_counts[key] = city_counts.get(key, 0) + 1
                 existing_npis.add(site.npi)
                 session.add(
                     Store(
-                        name=f"RxPulse {site.city}",
+                        name=(
+                            f"RxPulse {site.city}"
+                            if city_counts.get(key, 0) == 0
+                            else f"RxPulse {site.city} {chr(ord('A') + city_counts[key])}"
+                        ),
                         street=site.street,
                         city=site.city,
                         state=site.state,
@@ -121,7 +137,9 @@ def import_stores(session: Session, states: list[str], wanted: int, fetch=http_f
                     )
                 )
                 created += 1
-                print(f"  {site.city}, {site.state}  ({latitude:.4f}, {longitude:.4f})  NPI {site.npi}")
+                state_created += 1
+                suffix = f" #{city_counts[key]}" if city_counts[key] > 1 else ""
+                print(f"  {site.city}, {site.state}{suffix}  ({latitude:.4f}, {longitude:.4f})  NPI {site.npi}")
 
     session.commit()
     return created
@@ -193,8 +211,15 @@ def import_drugs(session: Session, fetch=http_fetch) -> int:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--states", nargs="+", default=["NJ", "NY"])
-    parser.add_argument("--stores", type=int, default=12)
+    parser.add_argument(
+        "--states", nargs="+", default=["NJ", "NY", "CT"],
+        help="Two-letter codes. Branches are spread evenly across them.",
+    )
+    parser.add_argument("--stores", type=int, default=24)
+    parser.add_argument(
+        "--per-city", type=int, default=1,
+        help="Branches allowed in one city. Above 1 the chain clusters.",
+    )
     parser.add_argument("--skip-stores", action="store_true")
     parser.add_argument("--skip-drugs", action="store_true")
     args = parser.parse_args()
@@ -206,15 +231,15 @@ def main() -> None:
             print(f"  {import_drugs(session)} added")
         if not args.skip_stores:
             print(f"Importing pharmacy sites from NPPES ({', '.join(args.states)})...")
-            print(f"  {import_stores(session, args.states, args.stores)} added")
+            print(f"  {import_stores(session, args.states, args.stores, args.per_city)} added")
 
         stores = len(session.exec(select(Store)).all())
         drugs = len(session.exec(select(Drug)).all())
-        priced = len(session.exec(select(StorePrice)).all())
 
     print()
-    print(f"Reference data: {stores} stores, {drugs} drugs, {priced} store prices.")
-    print("Run `python -m app.seed` next to simulate dispensing history over it.")
+    print(f"Reference data: {stores} stores, {drugs} drugs.")
+    print(f"Seeding will simulate roughly {stores * drugs:,} store-drug series.")
+    print("Run `python -m app.seed` next. Per-store prices are set there.")
 
 
 if __name__ == "__main__":

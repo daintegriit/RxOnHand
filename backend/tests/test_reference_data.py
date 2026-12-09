@@ -170,3 +170,49 @@ def test_a_specialty_brand_is_not_marked_up_twice():
     )
     assert 15 < cost < 120, f"insulin acquisition cost out of range: {cost}"
     assert price < 300, f"insulin price out of range: {price}"
+
+
+# --- filters that only showed up against the live feeds ------------------
+
+
+def test_a_pharmacy_in_another_state_is_rejected():
+    """NPPES matches `state` against any address on the record. A California
+    pharmacy with a New Jersey mailing address came back from a New Jersey
+    search and became a branch three thousand miles from the chain."""
+    payload = {"results": [
+        nppes_record(),
+        nppes_record(number="2", addresses=[
+            {"address_purpose": "MAILING", "address_1": "PO BOX 7", "city": "TRENTON",
+             "state": "NJ", "postal_code": "08608"},
+            {"address_purpose": "LOCATION", "address_1": "500 BROADWAY", "city": "SAN DIEGO",
+             "state": "CA", "postal_code": "92101"},
+        ]),
+    ]}
+    kept = rd.fetch_pharmacies(lambda url, params: payload, state="NJ")
+    assert [s.state for s in kept] == ["NJ"]
+
+
+def test_a_combination_product_is_not_accepted_as_the_single_ingredient():
+    """Searching "albuterol sulfate" also matches "Ipratropium Bromide and
+    Albuterol Sulfate", which is a different drug with a different indication."""
+    payload = {"results": [
+        ndc_record(product_ndc="62135-831",
+                   generic_name="Ipratropium Bromide And Albuterol Sulfate",
+                   brand_name="", dosage_form="SOLUTION"),
+        ndc_record(product_ndc="0173-0682", generic_name="Albuterol Sulfate",
+                   brand_name="Ventolin HFA", dosage_form="AEROSOL, METERED"),
+    ]}
+    got = rd.fetch_products(lambda url, params: payload, "albuterol sulfate")
+    assert [p.product_ndc for p in got] == ["0173-0682"]
+
+
+def test_a_biologic_is_findable():
+    """The previous query forced marketing_category:ANDA, which is generics
+    only — so every biologic, insulin included, was excluded by construction."""
+    payload = {"results": [ndc_record(
+        product_ndc="0088-2220", generic_name="Insulin Glargine", brand_name="Lantus",
+        dosage_form="INJECTION, SOLUTION",
+        active_ingredients=[{"name": "INSULIN GLARGINE", "strength": "100 [iU]/mL"}],
+    )]}
+    got = rd.fetch_products(lambda url, params: payload, "insulin glargine")
+    assert len(got) == 1 and got[0].name == "Lantus"
