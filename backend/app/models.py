@@ -83,6 +83,18 @@ class Store(SQLModel, table=True):
     accepts_transfers: bool = True
     is_active: bool = True
 
+    # Provenance, when the site was imported from the national provider
+    # registry. The NPI identifies the real pharmacy whose address this is;
+    # source_name records its real operator. Neither is ever displayed.
+    #
+    # Everything this system reports about stock and price is simulated.
+    # Showing an invented figure under a real business's name would be a
+    # fabricated record about that business, which is the line GoodRx stays
+    # on the right side of by publishing contracted prices and saying
+    # nothing whatsoever about inventory.
+    npi: str | None = Field(default=None, index=True)
+    source_name: str | None = None
+
 
 class User(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)

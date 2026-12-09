@@ -1,4 +1,4 @@
-.PHONY: setup docker-env migrate migration downgrade reset seed api web test
+.PHONY: setup docker-env migrate migration downgrade reset import-reference seed api web test
 
 setup:
 	cd backend && python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
@@ -34,6 +34,12 @@ reset:
 	rm -f backend/rxpulse.db
 	$(MAKE) migrate
 	$(MAKE) seed
+
+# Pull real pharmacy sites (NPPES + Census geocoder) and real drug products
+# (openFDA NDC directory). Slow and rate-limited; `make seed` keeps whatever
+# this imported, so it only needs running once.
+import-reference:
+	cd backend && . .venv/bin/activate && python -m app.import_reference --states NJ NY --stores 12
 
 seed:
 	cd backend && . .venv/bin/activate && python -m app.seed

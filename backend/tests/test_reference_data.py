@@ -1,0 +1,172 @@
+"""Parsing public reference data: NPPES, the Census geocoder, openFDA NDC.
+
+All fixtures, no network. These guard the shape-handling — the parts that
+break silently when an upstream response is not quite what was assumed.
+"""
+
+import pytest
+
+from app import demand
+from app.models import Drug, Store
+from app.services import reference_data as rd
+
+
+# --- NPPES ----------------------------------------------------------------
+
+
+def nppes_record(**overrides) -> dict:
+    base = {
+        "number": "1234567890",
+        "basic": {"organization_name": "WALGREEN CO", "status": "A"},
+        "taxonomies": [{"code": "3336C0003X", "desc": "Pharmacy", "primary": True}],
+        "addresses": [
+            {"address_purpose": "MAILING", "address_1": "PO BOX 999",
+             "city": "DEERFIELD", "state": "IL", "postal_code": "600150999"},
+            {"address_purpose": "LOCATION", "address_1": "1200 MAIN AVE",
+             "city": "CLIFTON", "state": "NJ", "postal_code": "070111234",
+             "telephone_number": "973-555-0100"},
+        ],
+    }
+    base.update(overrides)
+    return base
+
+
+def test_the_practice_address_is_used_not_the_mailing_address():
+    """A mailing address is often a corporate PO box in another state.
+    Geocoding it would put the branch a thousand miles from the counter."""
+    site = rd.parse_pharmacy(nppes_record())
+    assert site.city == "Clifton"
+    assert site.state == "NJ"
+    assert site.street == "1200 Main Ave"
+
+
+def test_zip_plus_four_is_reduced_to_five_digits():
+    assert rd.parse_pharmacy(nppes_record()).postal_code == "07011"
+
+
+@pytest.mark.parametrize(
+    "overrides,why",
+    [
+        ({"taxonomies": [{"code": "3336M0002X"}]}, "mail order is not a counter"),
+        ({"basic": {"organization_name": "X", "status": "D"}}, "deactivated NPI"),
+        ({"addresses": [{"address_purpose": "MAILING", "address_1": "PO BOX 1",
+                         "city": "C", "state": "NJ", "postal_code": "07011"}]},
+         "no practice address to geocode"),
+        ({"number": ""}, "no NPI"),
+    ],
+)
+def test_unusable_records_are_rejected_rather_than_half_built(overrides, why):
+    assert rd.parse_pharmacy(nppes_record(**overrides)) is None, why
+
+
+# --- Census geocoder ------------------------------------------------------
+
+
+def test_census_x_and_y_are_longitude_and_latitude_in_that_order():
+    """The one thing that silently puts every branch in the wrong hemisphere."""
+    payload = {"result": {"addressMatches": [{"coordinates": {"x": -74.1638, "y": 40.8584}}]}}
+    assert rd.parse_coordinates(payload) == (40.8584, -74.1638)
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {"result": {"addressMatches": []}},
+        {"result": {"addressMatches": [{"coordinates": {}}]}},
+        {},
+    ],
+)
+def test_an_unmatched_address_yields_none(payload):
+    assert rd.parse_coordinates(payload) is None
+
+
+# --- openFDA NDC ----------------------------------------------------------
+
+
+def ndc_record(**overrides) -> dict:
+    base = {
+        "product_ndc": "0093-5056",
+        "generic_name": "Atorvastatin Calcium",
+        "brand_name": "Atorvastatin Calcium",
+        "labeler_name": "Teva",
+        "dosage_form": "TABLET, FILM COATED",
+        "finished": True,
+        "active_ingredients": [{"name": "ATORVASTATIN CALCIUM", "strength": "20 mg/1"}],
+    }
+    base.update(overrides)
+    return base
+
+
+def test_the_per_unit_suffix_is_stripped_from_a_strength():
+    """openFDA writes '20 mg/1' meaning 20 mg per unit. Left alone it reads as
+    a concentration to anyone who has seen one."""
+    assert rd.parse_product(ndc_record()).strength == "20 mg"
+
+
+def test_a_genuine_ratio_is_left_intact():
+    product = rd.parse_product(ndc_record(
+        active_ingredients=[{"name": "INSULIN GLARGINE", "strength": "100 [iU]/mL"}]))
+    assert product.strength == "100 U/mL"
+
+
+def test_a_brand_name_echoing_the_generic_is_not_a_brand():
+    assert rd.parse_product(ndc_record()).brand_names == ""
+
+
+def test_a_real_brand_name_is_kept():
+    product = rd.parse_product(ndc_record(brand_name="Lipitor"))
+    assert product.brand_names == "Lipitor"
+    assert product.name == "Lipitor"
+
+
+def test_an_unfinished_bulk_ingredient_is_not_a_dispensable_product():
+    assert rd.parse_product(ndc_record(finished=False)) is None
+
+
+def test_a_dea_schedule_is_carried_through():
+    assert rd.parse_product(ndc_record(dea_schedule="CII")).dea_schedule == "CII"
+
+
+# --- demand profiles ------------------------------------------------------
+
+
+def a_store(**kw) -> Store:
+    return Store(name=kw.get("name", "RxPulse Clifton"), street="1 A St", city="Clifton",
+                 state="NJ", postal_code="07011", latitude=40.85, longitude=-74.16,
+                 npi=kw.get("npi", "1234567890"))
+
+
+def a_drug(**kw) -> Drug:
+    return Drug(ndc_code=kw.get("ndc", "0093-5056"), name=kw.get("name", "Atorvastatin"),
+                generic_name=kw.get("generic", "atorvastatin calcium"),
+                brand_names=kw.get("brands", ""), form=kw.get("form", "tablet"),
+                strength="20 mg", controlled_schedule=kw.get("schedule"))
+
+
+def test_demand_profiles_are_stable_across_runs():
+    """Derived with hashlib rather than hash(), whose string seed is salted per
+    process — so an identical reseed would otherwise produce a different chain."""
+    assert demand.store_scale(a_store()) == demand.store_scale(a_store())
+    assert demand.base_daily_units(a_drug()) == demand.base_daily_units(a_drug())
+
+
+def test_controlled_substances_move_in_smaller_volumes():
+    plain = demand.base_daily_units(a_drug(ndc="0000-0001"))
+    controlled = demand.base_daily_units(a_drug(ndc="0000-0001", schedule="CII"))
+    assert controlled < plain
+
+
+def test_a_brand_costs_far_more_than_its_generic():
+    generic_cost, _ = demand.costs(a_drug(ndc="0000-0002", name="Atorvastatin"))
+    brand_cost, _ = demand.costs(a_drug(ndc="0000-0002", name="Lipitor", brands="Lipitor"))
+    assert brand_cost > generic_cost * 5
+
+
+def test_a_specialty_brand_is_not_marked_up_twice():
+    """Insulin's base cost is already specialty pricing. Applying the tablet
+    brand multiplier on top produced a pen at $946."""
+    cost, price = demand.costs(
+        a_drug(ndc="0088-2220", name="Lantus", brands="Lantus", form="injection, solution")
+    )
+    assert 15 < cost < 120, f"insulin acquisition cost out of range: {cost}"
+    assert price < 300, f"insulin price out of range: {price}"

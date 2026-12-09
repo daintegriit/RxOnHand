@@ -21,6 +21,7 @@ from datetime import date, datetime, timedelta
 import numpy as np
 from sqlmodel import Session, SQLModel, delete, select
 
+from app import demand
 from app.core.db import engine, ensure_schema
 from app.core.security import hash_password
 from app.models import Customer, Drug, Prescription, Role, Store, StorePrice, Supplier, User
@@ -107,8 +108,19 @@ COLLAPSE_OFFSET = DAYS_OF_HISTORY - 60
 COLLAPSE_FACTOR = 0.08
 
 
-def wipe(session: Session) -> None:
+# Reference data (stores, drugs, suppliers) can come from app.import_reference,
+# which pulls real pharmacy sites from NPPES and real products from the openFDA
+# NDC directory. Everything else here is simulated on top of it.
+REFERENCE_TABLES = {"store", "drug", "supplier", "storeprice"}
+
+
+def wipe(session: Session, keep_reference: bool = False) -> None:
+    """Clear the database. With keep_reference, imported stores and drugs
+    survive and only the simulated history is thrown away — so a reseed does
+    not require re-running the importers, which are slow and rate-limited."""
     for table in reversed(SQLModel.metadata.sorted_tables):
+        if keep_reference and table.name in REFERENCE_TABLES:
+            continue
         session.exec(delete(table))
     session.commit()
 
@@ -116,64 +128,96 @@ def wipe(session: Session) -> None:
 def seed() -> None:
     ensure_schema()
     with Session(engine) as session:
-        wipe(session)
+        imported_stores = session.exec(select(Store)).all()
+        imported_drugs = session.exec(select(Drug)).all()
+        using_reference = bool(imported_stores and imported_drugs)
+
+        wipe(session, keep_reference=using_reference)
         today = date.today()
         start = today - timedelta(days=DAYS_OF_HISTORY)
 
-        stores = []
-        for name, street, city, state, zipcode, lat, lon, _scale, _price in STORES:
-            store = Store(
-                name=name, street=street, city=city, state=state, postal_code=zipcode,
-                latitude=lat, longitude=lon,
-                phone=f"631-555-{random.randint(1000, 9999)}",
-            )
-            session.add(store)
-            stores.append(store)
-        session.commit()
-        scale = {s.id: spec[7] for s, spec in zip(stores, STORES)}
-        price_index = {s.id: spec[8] for s, spec in zip(stores, STORES)}
+        if using_reference:
+            # Real sites and real products. NPPES knows where a pharmacy is,
+            # not how busy it is, and the NDC directory knows what a product
+            # is, not how fast it moves — app.demand supplies both, derived
+            # from the record so a reseed reproduces the same chain.
+            stores = sorted(imported_stores, key=lambda s: s.id)
+            scale = {s.id: demand.store_scale(s) for s in stores}
+            price_index = {s.id: demand.price_index(s) for s in stores}
+        else:
+            stores = []
+            for name, street, city, state, zipcode, lat, lon, _scale, _price in STORES:
+                store = Store(
+                    name=name, street=street, city=city, state=state, postal_code=zipcode,
+                    latitude=lat, longitude=lon,
+                    phone=f"631-555-{random.randint(1000, 9999)}",
+                )
+                session.add(store)
+                stores.append(store)
+            session.commit()
+            scale = {s.id: spec[7] for s, spec in zip(stores, STORES)}
+            price_index = {s.id: spec[8] for s, spec in zip(stores, STORES)}
+
+        if not stores:
+            raise SystemExit("No stores to seed. Run `python -m app.import_reference` first.")
+
+        def nth_store(index: int):
+            """Scenarios below name particular branches. With imported data the
+            chain can be any size, so wrap rather than index past the end."""
+            return stores[index % len(stores)]
 
         session.add_all(
             [
                 User(email="pharmacist@rxpulse.local", full_name="Dana Okafor, PharmD",
                      hashed_password=hash_password("pharmacy123"), role=Role.PHARMACIST,
-                     store_id=stores[0].id),
+                     store_id=nth_store(0).id),
                 User(email="tech@rxpulse.local", full_name="Riley Sun",
                      hashed_password=hash_password("pharmacy123"), role=Role.TECHNICIAN,
-                     store_id=stores[0].id),
+                     store_id=nth_store(0).id),
                 User(email="manager@rxpulse.local", full_name="Ade Balogun",
                      hashed_password=hash_password("pharmacy123"), role=Role.ADMIN,
-                     store_id=stores[2].id),
+                     store_id=nth_store(2).id),
             ]
         )
 
-        suppliers = [
-            Supplier(name="Meridian Wholesale", contact_email="orders@meridian.example", lead_time_days=4),
-            Supplier(name="Keystone Pharma Supply", contact_email="desk@keystone.example", lead_time_days=9),
-            Supplier(name="Harbor Specialty Distribution", contact_email="cs@harbor.example", lead_time_days=14),
-        ]
-        session.add_all(suppliers)
-        session.commit()
+        if using_reference:
+            drugs = sorted(imported_drugs, key=lambda d: d.id)
+            suppliers = session.exec(select(Supplier)).all()
+            # The importer leaves placeholder prices; openFDA publishes none.
+            for drug in drugs:
+                drug.unit_cost, drug.unit_price = demand.costs(drug)
+                session.add(drug)
+            session.commit()
+            base_units = {d.id: demand.base_daily_units(d) for d in drugs}
+        else:
+            suppliers = [
+                Supplier(name="Meridian Wholesale", contact_email="orders@meridian.example", lead_time_days=4),
+                Supplier(name="Keystone Pharma Supply", contact_email="desk@keystone.example", lead_time_days=9),
+                Supplier(name="Harbor Specialty Distribution", contact_email="cs@harbor.example", lead_time_days=14),
+            ]
+            session.add_all(suppliers)
+            session.commit()
 
-        drugs = []
-        for i, spec in enumerate(DRUGS):
-            supplier = suppliers[i % len(suppliers)]
-            drug = Drug(
-                ndc_code=f"{50090 + i:05d}-{100 + i:03d}-{i % 9 + 1:02d}",
-                name=spec["name"], generic_name=spec["generic"],
-                brand_names=spec.get("brands", ""),
-                form=spec["form"], strength=spec["strength"],
-                requires_rx=spec.get("rx", True),
-                controlled_schedule=spec.get("schedule"),
-                unit_cost=spec["cost"], unit_price=spec["price"],
-                supplier_id=supplier.id, lead_time_days=supplier.lead_time_days,
-            )
-            session.add(drug)
-            drugs.append(drug)
-        session.commit()
-        base_units = {d.id: spec["base"] for d, spec in zip(drugs, DRUGS)}
+            drugs = []
+            for i, spec in enumerate(DRUGS):
+                supplier = suppliers[i % len(suppliers)]
+                drug = Drug(
+                    ndc_code=f"{50090 + i:05d}-{100 + i:03d}-{i % 9 + 1:02d}",
+                    name=spec["name"], generic_name=spec["generic"],
+                    brand_names=spec.get("brands", ""),
+                    form=spec["form"], strength=spec["strength"],
+                    requires_rx=spec.get("rx", True),
+                    controlled_schedule=spec.get("schedule"),
+                    unit_cost=spec["cost"], unit_price=spec["price"],
+                    supplier_id=supplier.id, lead_time_days=supplier.lead_time_days,
+                )
+                session.add(drug)
+                drugs.append(drug)
+            session.commit()
+            base_units = {d.id: spec["base"] for d, spec in zip(drugs, DRUGS)}
 
         # Per-store cash prices, so the customer-facing comparison isn't cosmetic.
+        session.exec(delete(StorePrice))
         for store in stores:
             for drug in drugs:
                 session.add(
@@ -215,7 +259,8 @@ def seed() -> None:
 
         customer_ids = [c.id for c in customers]
         stock: dict[tuple[int, int], int] = {}  # in-memory mirror, avoids a query per iteration
-        dry_store, dry_drug = stores[1].id, next(d.id for d in drugs if d.name == "Amlodipine")
+        dry_store = nth_store(1).id
+        dry_drug = next((d.id for d in drugs if "amlodipine" in d.generic_name.lower()), None)
 
         for offset in range(DAYS_OF_HISTORY):
             day = start + timedelta(days=offset)
@@ -225,12 +270,12 @@ def seed() -> None:
             for store in stores:
                 for drug in drugs:
                     expected = base_units[drug.id] * scale[store.id] * growth * DOW_SHAPE[day.weekday()]
-                    if drug.name == "Amoxicillin" and 240 <= offset < 270 and store.id in (stores[0].id, stores[2].id):
+                    if "amoxicillin" in drug.generic_name.lower() and 240 <= offset < 270 and store.id in (nth_store(0).id, nth_store(2).id):
                         expected *= 3.2
 
                     dead_stock_case = (
-                        drug.name == DEAD_STOCK_DRUG
-                        and store.id == stores[DEAD_STOCK_STORE_INDEX].id
+                        DEAD_STOCK_DRUG.lower() in drug.generic_name.lower()
+                        and store.id == nth_store(DEAD_STOCK_STORE_INDEX).id
                     )
                     if dead_stock_case and offset >= COLLAPSE_OFFSET:
                         expected *= COLLAPSE_FACTOR
@@ -247,11 +292,15 @@ def seed() -> None:
 
                     key = (store.id, drug.id)
                     held = stock.get(key, 0)
-                    starving_branch = key == (dry_store, dry_drug) and offset > DAYS_OF_HISTORY - 25
+                    starving_branch = (
+                        dry_drug is not None
+                        and key == (dry_store, dry_drug)
+                        and offset > DAYS_OF_HISTORY - 25
+                    )
 
                     if held < units + expected * 8 and not starving_branch:
                         order = int(max(expected * 40, 30))
-                        shelf_life = 110 if drug.name == "Insulin glargine" else random.randint(300, 730)
+                        shelf_life = 110 if "insulin" in drug.generic_name.lower() else random.randint(300, 730)
                         inventory.receive_stock(
                             session, store_id=store.id, drug_id=drug.id,
                             lot_number=f"{drug.name[:3].upper()}{day.strftime('%y%m')}{random.randint(100, 999)}",
@@ -277,7 +326,7 @@ def seed() -> None:
         staff = session.exec(select(User)).all()
         tech = next(u for u in staff if u.role == Role.TECHNICIAN)
         pharmacist = next(u for u in staff if u.role == Role.PHARMACIST)
-        home_store = stores[0].id
+        home_store = nth_store(0).id
         queued = 0
 
         for script in random.sample(scripts, min(9, len(scripts))):
@@ -308,7 +357,7 @@ def seed() -> None:
         print(f"  history    {DAYS_OF_HISTORY} days ending {today.isoformat()}")
         for name, units in totals.items():
             print(f"    {name:<28} {units:>7,} units on hand")
-        print(f"  queue      {queued} fills waiting at {stores[0].name}")
+        print(f"  queue      {queued} fills waiting at {nth_store(0).name}")
         print("  logins     pharmacist@ / tech@ / manager@rxpulse.local  (password: pharmacy123)")
 
 

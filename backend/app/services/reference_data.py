@@ -1,0 +1,258 @@
+"""Importers for public federal reference data.
+
+Three sources, none of which require a key:
+
+  NPPES    — every licensed US pharmacy, with address and NPI.
+             https://npiregistry.cms.hhs.gov/api/
+  Census   — address to coordinates. NPPES has no lat/lon of its own.
+             https://geocoding.geo.census.gov/
+  openFDA  — the NDC directory: real products, real NDCs, real strengths.
+             https://api.fda.gov/drug/ndc.json
+
+What this is and is not for:
+
+Store locations become real *sites* operating as RxPulse branches, with the
+source NPI recorded so the provenance is in the data. The real operator's name
+is deliberately not displayed. Every stock level and price in this system is
+simulated, and putting an invented figure under a real business's name would
+be a fabricated record about that business — the distinction GoodRx observes by
+publishing contracted prices and saying nothing at all about inventory.
+
+Drug data has no such problem: an NDC, a generic name and a strength are facts
+about a product, not claims about anyone's business.
+
+Parsing is separated from fetching throughout so the shape-handling can be
+tested against fixtures without network access.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from typing import Any, Protocol
+
+# Community/Retail Pharmacy, and the two neighbours worth including.
+RETAIL_PHARMACY_TAXONOMIES = {
+    "3336C0003X",  # Community/Retail Pharmacy
+    "3336C0002X",  # Clinic Pharmacy
+    "3336I0012X",  # Institutional Pharmacy
+}
+
+NPPES_URL = "https://npiregistry.cms.hhs.gov/api/"
+CENSUS_URL = "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress"
+OPENFDA_NDC_URL = "https://api.fda.gov/drug/ndc.json"
+
+
+class Fetcher(Protocol):
+    """Anything that can GET a URL and return parsed JSON."""
+
+    def __call__(self, url: str, params: dict[str, str]) -> dict: ...
+
+
+@dataclass(frozen=True)
+class PharmacySite:
+    npi: str
+    source_name: str          # the real operator; recorded, never displayed
+    street: str
+    city: str
+    state: str
+    postal_code: str
+    phone: str | None = None
+    latitude: float | None = None
+    longitude: float | None = None
+
+    @property
+    def one_line(self) -> str:
+        return f"{self.street}, {self.city}, {self.state} {self.postal_code}"
+
+
+@dataclass(frozen=True)
+class DrugProduct:
+    product_ndc: str
+    name: str
+    generic_name: str
+    brand_names: str
+    dosage_form: str
+    strength: str
+    dea_schedule: str | None
+    labeler: str
+
+
+# --- NPPES ----------------------------------------------------------------
+
+
+def _title_case(value: str) -> str:
+    """NPPES stores names and addresses in upper case. Title-casing is purely
+    cosmetic, and deliberately leaves short tokens alone so street suffixes and
+    unit designators don't become 'Ste' turning into 'Ste'. Numbers stay put."""
+    def fix(word: str) -> str:
+        if any(c.isdigit() for c in word):
+            return word
+        if len(word) <= 2:
+            return word.upper() if word.isalpha() else word
+        return word.capitalize()
+
+    return " ".join(fix(w) for w in value.split())
+
+
+def parse_pharmacy(record: dict) -> PharmacySite | None:
+    """Pull a usable site out of one NPPES result, or None.
+
+    Returns None rather than a half-built record when the practice address is
+    missing or the taxonomy is not retail: a store with no address cannot be
+    geocoded, and a mail-order or hospital pharmacy is not a counter.
+    """
+    npi = str(record.get("number") or "").strip()
+    if not npi:
+        return None
+
+    taxonomies = record.get("taxonomies") or []
+    codes = {t.get("code") for t in taxonomies}
+    if not codes & RETAIL_PHARMACY_TAXONOMIES:
+        return None
+
+    basic = record.get("basic") or {}
+    if basic.get("status") and basic["status"] != "A":   # A = active
+        return None
+    name = basic.get("organization_name") or basic.get("name") or ""
+    if not name:
+        return None
+
+    location = next(
+        (a for a in (record.get("addresses") or []) if a.get("address_purpose") == "LOCATION"),
+        None,
+    )
+    if not location or not location.get("address_1") or not location.get("city"):
+        return None
+
+    postal = str(location.get("postal_code") or "")
+    # NPPES writes ZIP+4 unpunctuated; the five-digit form is what people read.
+    if len(postal) == 9 and postal.isdigit():
+        postal = postal[:5]
+
+    street = _title_case(location["address_1"])
+    if location.get("address_2"):
+        street = f"{street}, {_title_case(location['address_2'])}"
+
+    return PharmacySite(
+        npi=npi,
+        source_name=_title_case(name),
+        street=street,
+        city=_title_case(location["city"]),
+        state=(location.get("state") or "").upper(),
+        postal_code=postal,
+        phone=location.get("telephone_number") or None,
+    )
+
+
+def parse_pharmacies(payload: dict) -> list[PharmacySite]:
+    sites = (parse_pharmacy(r) for r in (payload.get("results") or []))
+    return [s for s in sites if s is not None]
+
+
+def fetch_pharmacies(
+    fetch: Fetcher, state: str, limit: int = 50, skip: int = 0
+) -> list[PharmacySite]:
+    payload = fetch(
+        NPPES_URL,
+        {
+            "version": "2.1",
+            "state": state,
+            "taxonomy_description": "Pharmacy",
+            "limit": str(min(limit, 200)),
+            "skip": str(skip),
+        },
+    )
+    return parse_pharmacies(payload)
+
+
+# --- Census geocoder ------------------------------------------------------
+
+
+def parse_coordinates(payload: dict) -> tuple[float, float] | None:
+    """Census returns x=longitude, y=latitude — in that order, which is the
+    opposite of how every other part of this codebase writes a coordinate."""
+    matches = ((payload.get("result") or {}).get("addressMatches")) or []
+    if not matches:
+        return None
+    coords = matches[0].get("coordinates") or {}
+    try:
+        return float(coords["y"]), float(coords["x"])
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def geocode(fetch: Fetcher, one_line_address: str) -> tuple[float, float] | None:
+    payload = fetch(
+        CENSUS_URL,
+        {
+            "address": one_line_address,
+            "benchmark": "Public_AR_Current",
+            "format": "json",
+        },
+    )
+    return parse_coordinates(payload)
+
+
+# --- openFDA NDC directory ------------------------------------------------
+
+_STRENGTH_UNIT = re.compile(r"^([\d.]+)\s*([a-zA-Z/%]+)")
+
+
+def _clean_strength(active_ingredients: list[dict]) -> str:
+    """openFDA writes strengths as '20 mg/1', where the /1 means 'per unit'.
+
+    Carrying that through to a label would read as a ratio to anyone who has
+    ever seen a concentration, so the trailing /1 is dropped while genuine
+    ratios like '100 [iU]/mL' are left intact.
+    """
+    if not active_ingredients:
+        return ""
+    raw = (active_ingredients[0].get("strength") or "").strip()
+    if not raw:
+        return ""
+    cleaned = re.sub(r"/1$", "", raw)
+    # openFDA uses UCUM units; [iU] is the one that shows up in practice.
+    return cleaned.replace("[iU]", "U").strip()
+
+
+def parse_product(record: dict) -> DrugProduct | None:
+    ndc = (record.get("product_ndc") or "").strip()
+    generic = (record.get("generic_name") or "").strip()
+    if not ndc or not generic:
+        return None
+    if record.get("finished") is False:
+        return None   # bulk ingredient, not a dispensable product
+
+    brand = (record.get("brand_name") or "").strip()
+    # When the brand name is just the generic restated, there is no brand.
+    brand_names = "" if brand.lower() == generic.lower() else brand
+
+    return DrugProduct(
+        product_ndc=ndc,
+        name=_title_case(brand or generic),
+        generic_name=generic.lower(),
+        brand_names=brand_names,
+        dosage_form=(record.get("dosage_form") or "").split(",")[0].strip().lower(),
+        strength=_clean_strength(record.get("active_ingredients") or []),
+        dea_schedule=(record.get("dea_schedule") or "").strip() or None,
+        labeler=(record.get("labeler_name") or "").strip(),
+    )
+
+
+def parse_products(payload: dict) -> list[DrugProduct]:
+    products = (parse_product(r) for r in (payload.get("results") or []))
+    return [p for p in products if p is not None]
+
+
+def fetch_products(fetch: Fetcher, generic_name: str, limit: int = 5) -> list[DrugProduct]:
+    payload = fetch(
+        OPENFDA_NDC_URL,
+        {
+            # Spaces, not '+'. A plus in a params dict is encoded as %2B and
+            # arrives as a literal plus, which openFDA answers with a 500.
+            "search": f'generic_name:"{generic_name}" AND marketing_category:"ANDA"',
+            "limit": str(min(limit, 100)),
+        },
+    )
+    return parse_products(payload)
