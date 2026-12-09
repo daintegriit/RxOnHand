@@ -1,0 +1,16 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: rxpulse
+      POSTGRES_PASSWORD: rxpulse
+      POSTGRES_DB: rxpulse
+    ports: ["5432:5432"]
+    volumes: ["rxpulse-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rxpulse"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  rxpulse-data:

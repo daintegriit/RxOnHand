@@ -1,0 +1,25 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Run everything",
+      "dependsOn": ["API", "Web"],
+      "dependsOrder": "parallel",
+      "problemMatcher": []
+    },
+    {
+      "label": "API",
+      "type": "shell",
+      "command": "cd backend && . .venv/bin/activate && uvicorn app.main:app --reload --port 8017",
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "Web",
+      "type": "shell",
+      "command": "cd frontend && npm run dev",
+      "isBackground": true,
+      "problemMatcher": []
+    }
+  ]
+}

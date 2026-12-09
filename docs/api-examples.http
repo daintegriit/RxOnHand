@@ -1,0 +1,37 @@
+### Staff: sign in
+POST http://localhost:8017/api/auth/token
+Content-Type: application/x-www-form-urlencoded
+
+username=pharmacist@rxpulse.local&password=pharmacy123
+
+### Staff: runway for my store
+GET http://localhost:8017/api/ai/runway
+Authorization: Bearer {{token}}
+
+### Staff: forecast one item
+GET http://localhost:8017/api/ai/forecast/1?horizon_days=30
+Authorization: Bearer {{token}}
+
+### Staff: what can this system actually do
+GET http://localhost:8017/api/ai/modules
+Authorization: Bearer {{token}}
+
+### Staff: run nightly checks and write alerts
+POST http://localhost:8017/api/ai/nightly
+Authorization: Bearer {{token}}
+
+### Staff: dispense (FEFO, splits across lots)
+POST http://localhost:8017/api/stock/dispense
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "drug_id": 1, "quantity": 30, "customer_id": 1 }
+
+### Customer: search the catalog (no auth)
+GET http://localhost:8017/api/public/drugs?q=metformin
+
+### Customer: who nearby has it, and for how much (no auth)
+GET http://localhost:8017/api/public/availability?drug_id=3&latitude=40.6862&longitude=-73.3737&radius_miles=15
+
+### Customer: a controlled substance — availability is withheld by design
+GET http://localhost:8017/api/public/availability?drug_id=9&latitude=40.6862&longitude=-73.3737

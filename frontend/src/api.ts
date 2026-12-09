@@ -1,0 +1,375 @@
+const BASE = "";
+
+let token: string | null = localStorage.getItem("rxpulse_token");
+let storeId: number | null = Number(localStorage.getItem("rxpulse_store")) || null;
+
+export function setStore(id: number | null) {
+  storeId = id;
+  if (id) localStorage.setItem("rxpulse_store", String(id));
+  else localStorage.removeItem("rxpulse_store");
+}
+
+export function getStore() {
+  return storeId;
+}
+
+/** Staff reads are always about one counter. Append it unless the caller set it. */
+function scoped(path: string) {
+  if (!storeId) return path;
+  return path + (path.includes("?") ? "&" : "?") + `store_id=${storeId}`;
+}
+
+export function setToken(value: string | null) {
+  token = value;
+  if (value) localStorage.setItem("rxpulse_token", value);
+  else localStorage.removeItem("rxpulse_token");
+}
+
+export function hasToken() {
+  return Boolean(token);
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const response = await fetch(`${BASE}${path}`, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(init.headers ?? {}),
+    },
+  });
+  if (response.status === 401) {
+    setToken(null);
+    throw new Error("Session expired. Sign in again.");
+  }
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(body.detail ?? `Request failed (${response.status}).`);
+  }
+  return response.json() as Promise<T>;
+}
+
+export const api = {
+  async login(email: string, password: string) {
+    const body = new URLSearchParams({ username: email, password });
+    const response = await fetch("/api/auth/token", { method: "POST", body });
+    if (!response.ok) throw new Error("Email or password is wrong.");
+    const data = (await response.json()) as { access_token: string };
+    setToken(data.access_token);
+    return data;
+  },
+  me: () => request<User>("/api/auth/me"),
+  stores: () => request<Store[]>("/api/stores"),
+  runway: () => request<RunwayResponse>(scoped("/api/ai/runway")),
+  drugs: (q = "") => request<DrugStock[]>(scoped(`/api/drugs${q ? `?q=${encodeURIComponent(q)}` : ""}`)),
+  drug: (id: number) => request<DrugDetail>(scoped(`/api/drugs/${id}`)),
+  forecast: (id: number, horizon = 30) =>
+    request<ModuleResult<ForecastData>>(scoped(`/api/ai/forecast/${id}?horizon_days=${horizon}`)),
+  alerts: () => request<Alert[]>("/api/alerts"),
+  acknowledge: (id: number) => request<Alert>(`/api/alerts/${id}/acknowledge`, { method: "POST" }),
+  customers: (q = "") => request<Customer[]>(`/api/customers${q ? `?q=${encodeURIComponent(q)}` : ""}`),
+
+  queue: () => request<{ store_id: number; fills: QueuedFill[] }>(scoped("/api/fills/queue")),
+
+  suggestions: () => request<SuggestionResponse>(scoped("/api/purchasing/suggestions")),
+  orders: () => request<{ orders: PurchaseOrder[] }>(scoped("/api/purchasing/orders")),
+  createOrder: (supplierId: number, lines: OrderLine[], note = "") =>
+    request<PurchaseOrder>(scoped("/api/purchasing/orders"), {
+      method: "POST",
+      body: JSON.stringify({ supplier_id: supplierId, lines, note }),
+    }),
+  submitOrder: (id: number) =>
+    request<PurchaseOrder>(`/api/purchasing/orders/${id}/submit`, { method: "POST" }),
+  receiveOrder: (id: number, receipts: Receipt[]) =>
+    request<ReceiveResult>(`/api/purchasing/orders/${id}/receive`, {
+      method: "POST",
+      body: JSON.stringify({ receipts }),
+    }),
+  cancelOrder: (id: number, reason: string) =>
+    request<PurchaseOrder>(`/api/purchasing/orders/${id}/cancel`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    }),
+  closeOrderShort: (id: number, reason: string) =>
+    request<PurchaseOrder>(`/api/purchasing/orders/${id}/close-short`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    }),
+  pullFill: (id: number, allowPartial = true) =>
+    request<PullResult>(`/api/fills/${id}/pull`, {
+      method: "POST",
+      body: JSON.stringify({ allow_partial: allowPartial }),
+    }),
+  verifyFill: (id: number, allowSelfCheck = false) =>
+    request<QueuedFill>(`/api/fills/${id}/verify?allow_self_check=${allowSelfCheck}`, { method: "POST" }),
+  rejectFill: (id: number, reason: string) =>
+    request<QueuedFill>(`/api/fills/${id}/reject`, { method: "POST", body: JSON.stringify({ reason }) }),
+  pickupFill: (id: number) => request<QueuedFill>(`/api/fills/${id}/pickup`, { method: "POST" }),
+  cancelFill: (id: number, reason: string) =>
+    request<{ returned_units: number; status: string }>(`/api/fills/${id}/cancel`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    }),
+  owedFill: (id: number) => request<QueuedFill>(`/api/fills/${id}/owed`, { method: "POST" }),
+  modules: () => request<ModuleMeta[]>("/api/ai/modules"),
+  runNightly: () => request<Record<string, number>>(scoped("/api/ai/nightly"), { method: "POST" }),
+  transfers: () =>
+    request<ModuleResult<{ suggestions: Transfer[] }>>("/api/ai/transfers/run", {
+      method: "POST",
+      body: JSON.stringify({}),
+    }),
+  dispense: (payload: { drug_id: number; quantity: number; customer_id?: number }) =>
+    request<{ dispense_ids: number[]; lots_used: Lot[]; remaining_on_hand: number }>(
+      scoped("/api/stock/dispense"),
+      { method: "POST", body: JSON.stringify({ ...payload, store_id: storeId }) },
+    ),
+};
+
+/** Unauthenticated customer lookups. Deliberately a separate object: nothing here
+ *  should ever accidentally inherit a staff token or a store scope. */
+export const publicApi = {
+  async searchDrugs(q: string) {
+    const response = await fetch(`/api/public/drugs?q=${encodeURIComponent(q)}`);
+    if (!response.ok) throw new Error("Search is unavailable right now.");
+    return (await response.json()) as PublicDrug[];
+  },
+  async availability(drugId: number, lat: number, lon: number, radius = 50) {
+    const response = await fetch(
+      `/api/public/availability?drug_id=${drugId}&latitude=${lat}&longitude=${lon}&radius_miles=${radius}`,
+    );
+    if (response.status === 429) throw new Error("Too many lookups. Wait a minute and try again.");
+    if (!response.ok) throw new Error("We couldn't check availability just now.");
+    return (await response.json()) as AvailabilityResponse;
+  },
+};
+
+export type PublicDrug = {
+  drug_id: number;
+  name: string;
+  generic_name: string;
+  brand_names: string;
+  strength: string;
+  form: string;
+  prescription_required: boolean;
+  controlled: boolean;
+};
+export type StoreAvailability = {
+  store_id: number;
+  name: string;
+  address: string;
+  phone: string | null;
+  hours: string;
+  distance_miles: number;
+  price: number;
+  availability: "in_stock" | "limited" | "out_of_stock" | "call_store";
+  availability_note?: string;
+};
+export type AvailabilityResponse = {
+  drug: PublicDrug;
+  as_of: string;
+  searched_radius_miles: number;
+  nearest_in_stock: StoreAvailability | null;
+  stores: StoreAvailability[];
+  disclaimer: string;
+};
+export type Store = {
+  id: number;
+  name: string;
+  city: string;
+  state: string;
+  latitude: number;
+  longitude: number;
+};
+export type Transfer = {
+  drug_name: string;
+  from_store: string;
+  to_store: string;
+  units: number;
+  distance_miles: number;
+  receiving_days_of_supply: number;
+};
+
+export type User = { id: number; email: string; full_name: string; role: string; store_id: number | null };
+export type Lot = { batch_id: number; lot_number: string; units: number };
+export type RunwayRow = {
+  drug_id: number;
+  name: string;
+  strength: string;
+  controlled_schedule: string | null;
+  on_hand: number;
+  mean_daily_demand: number;
+  days_of_supply: number | null;
+  lead_time_days: number;
+  order_by_days: number | null;
+};
+export type RunwayResponse = { as_of: string; drugs: RunwayRow[] };
+export type DrugStock = {
+  id: number;
+  ndc_code: string;
+  name: string;
+  strength: string;
+  form: string;
+  controlled_schedule: string | null;
+  on_hand: number;
+  lots: number;
+  earliest_expiry: string | null;
+};
+export type Batch = {
+  id: number;
+  lot_number: string;
+  quantity_on_hand: number;
+  expiry_date: string;
+  unit_cost: number;
+  quarantined: boolean;
+};
+export type DrugDetail = { drug: DrugStock & { generic_name: string }; batches: Batch[]; on_hand: number };
+export type ForecastData = {
+  drug_name: string;
+  on_hand: number;
+  history_days: number;
+  mean_daily_demand: number;
+  reorder_point: number;
+  safety_stock: number;
+  should_order_now: boolean;
+  recommended_order_units: number;
+  days_of_supply: number | null;
+  projected_stockout_date: string | null;
+  forecast: { date: string; units: number }[];
+  backtest: {
+    status: string;
+    model_mae?: number;
+    seasonal_naive_mae?: number;
+    skill_vs_baseline?: number;
+    beats_baseline?: boolean;
+    folds?: number;
+  };
+};
+export type ModuleResult<T> = {
+  module: string;
+  generated_at: string;
+  confidence: string;
+  notes: string[];
+  data: T;
+};
+export type Alert = {
+  id: number;
+  kind: string;
+  severity: string;
+  title: string;
+  detail: string;
+  drug_id: number | null;
+  source_module: string;
+  created_at: string;
+};
+export type Customer = {
+  id: number;
+  first_name: string;
+  last_name: string;
+  date_of_birth: string;
+  phone: string | null;
+  allergies: string | null;
+  insurance_provider: string | null;
+};
+export type FillStatus =
+  | "queued"
+  | "in_progress"
+  | "awaiting_verification"
+  | "ready"
+  | "picked_up"
+  | "on_hold"
+  | "cancelled";
+export type QueuedFill = {
+  id: number;
+  customer_id: number;
+  drug_id: number;
+  prescription_id: number | null;
+  drug_name: string | null;
+  drug_strength: string | null;
+  controlled_schedule: string | null;
+  quantity_requested: number;
+  quantity_dispensed: number;
+  owed: number;
+  status: FillStatus;
+  hold_reason: string | null;
+  note: string;
+  created_at: string;
+  filled_by: number | null;
+};
+export type PullResult = {
+  dispensed: number;
+  owed: number;
+  status: FillStatus;
+  partial?: boolean;
+};
+export type Suggestion = {
+  drug_id: number;
+  drug_name: string;
+  strength: string;
+  supplier_id: number | null;
+  supplier_name: string;
+  on_hand: number;
+  reorder_point: number;
+  days_of_supply: number | null;
+  lead_time_days: number;
+  recommended_units: number;
+  unit_cost: number;
+  estimated_cost: number;
+  confidence: string;
+  beats_baseline: boolean | null;
+  forecast_note: string;
+};
+export type SuggestionResponse = {
+  store_id: number;
+  as_of: string;
+  estimated_total: number;
+  suggestions: Suggestion[];
+};
+export type OrderLine = {
+  drug_id: number;
+  quantity: number;
+  unit_cost?: number;
+  forecast_note?: string;
+};
+export type PurchaseOrderLineRow = {
+  id: number;
+  drug_id: number;
+  drug_name: string | null;
+  strength: string | null;
+  quantity_ordered: number;
+  quantity_received: number;
+  outstanding: number;
+  unit_cost: number;
+  forecast_note: string;
+};
+export type PurchaseOrder = {
+  id: number;
+  supplier_id: number;
+  supplier_name: string | null;
+  status: "draft" | "submitted" | "partial" | "received" | "cancelled";
+  expected_at: string | null;
+  submitted_at: string | null;
+  created_at: string;
+  total_cost: number;
+  note: string;
+  lines: PurchaseOrderLineRow[];
+};
+export type Receipt = {
+  line_id: number;
+  quantity: number;
+  lot_number: string;
+  expiry_date: string;
+  unit_cost?: number;
+};
+export type ReceiveResult = {
+  order_id: number;
+  status: string;
+  lines_booked: { line_id: number; units: number; lot_number: string }[];
+  fills_released: number[];
+};
+export type ModuleMeta = {
+  key: string;
+  name: string;
+  description: string;
+  status: string;
+  requires: string[];
+};
