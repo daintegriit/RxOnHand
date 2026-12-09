@@ -137,6 +137,9 @@ backend/app/
   ai/forecasting.py    module 1
   ai/risk.py           modules 2 and 3 (+ recall stub)
   ai/transfers.py      module 5
+  ai/clinical.py       allergy, adherence, duplicate therapy
+  ai/queries.py        the assistant's whitelist -- the security boundary, read this first
+  ai/assistant.py      the planner over that whitelist
   api/routes/public.py the unauthenticated customer surface
   seed.py              the simulator
 frontend/src/
@@ -144,6 +147,7 @@ frontend/src/
   pages/Runway.tsx         staff dashboard
   pages/Queue.tsx          the counter's work board
   pages/Ordering.tsx       suggestions and open purchase orders
+  pages/Ask.tsx            plain-language questions, and the queries behind them
 ```
 
 Three decisions worth knowing before you change anything:

@@ -10,6 +10,7 @@ import FindPharmacy from "./pages/FindPharmacy";
 import Inventory from "./pages/Inventory";
 import Login from "./pages/Login";
 import Ordering from "./pages/Ordering";
+import Ask from "./pages/Ask";
 import Queue from "./pages/Queue";
 import Runway from "./pages/Runway";
 
@@ -87,6 +88,7 @@ function StaffShell() {
           <NavLink to="/staff/ordering">Ordering</NavLink>
           <NavLink to="/staff/alerts">Alerts</NavLink>
           <NavLink to="/staff/customers">Customers</NavLink>
+          <NavLink to="/staff/ask">Ask</NavLink>
           <NavLink to="/">Customer lookup</NavLink>
         </nav>
         <footer className="stack">
@@ -122,6 +124,7 @@ function StaffShell() {
           <Route path="inventory/:drugId" element={<DrugDetail />} />
           <Route path="alerts" element={<Alerts />} />
           <Route path="customers" element={<Customers />} />
+          <Route path="ask" element={<Ask />} />
         </Routes>
       </main>
     </div>

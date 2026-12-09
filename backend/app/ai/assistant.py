@@ -331,13 +331,13 @@ class InventoryAssistantModule(AIModule):
 
         steps: list[dict] = []
         outcomes: list[QueryOutcome] = []
-        prose: str | None = None
+        planner_text: str | None = None
         refusal: str | None = None
 
         for _ in range(MAX_STEPS):
             planned = planner.plan(question, tools, steps)
             if isinstance(planned, str):
-                prose = planned
+                planner_text = planned
                 break
             try:
                 outcome = execute(
@@ -372,9 +372,31 @@ class InventoryAssistantModule(AIModule):
                 }
             )
 
-        if prose is None and outcomes and not refusal:
-            visible = [o.as_payload() for o in outcomes if o.visible_to_model]
+        visible = [o.as_payload() for o in outcomes if o.visible_to_model]
+        touched_phi = any(o.query.touches_phi for o in outcomes)
+
+        if refusal:
+            prose = None
+        elif touched_phi:
+            # The planner's own closing words are discarded here, even though
+            # it never saw the patient rows. It knows a patient query ran, and
+            # prose written in that context can assert what it did not see --
+            # "three fills since August" is a sentence a model will write from
+            # the shape of the conversation alone. An invented sentence about a
+            # patient is worse than no sentence, so the answer is rebuilt from
+            # the non-patient results only, or left out.
             prose = planner.summarize(question, visible) if visible else None
+        elif planner_text:
+            # Nothing patient-related ran, so the planner's closing text was
+            # written with the actual rows in front of it. Using it saves a
+            # second call for the common case.
+            prose = planner_text
+        elif visible:
+            # It stopped without a closing line. Ask for one over the rows it
+            # already had rather than returning a table with no answer.
+            prose = planner.summarize(question, visible)
+        else:
+            prose = None
 
         return _envelope(
             question=question,

@@ -434,3 +434,94 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
   padding-top: 6px;
   border-top: 1px solid var(--rule);
 }
+
+/* ---------- ask the pharmacy ---------- */
+
+.ask-box {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.ask-box input { flex: 1; }
+
+.ask-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.chip {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: 100px;
+  padding: 3px 11px;
+  font-size: 13px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.chip:hover { border-color: var(--brand); color: var(--brand); }
+
+.answer { margin-bottom: 22px; }
+
+.answer-prose {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--brand);
+  padding: 12px 14px;
+}
+.answer-prose p { margin: 0 0 6px; }
+.answer-prose span { font-size: 12px; }
+
+.query-result {
+  border: 1px solid var(--rule);
+  background: var(--surface);
+}
+.query-result-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--rule);
+  font-size: 13px;
+}
+.query-result-head .muted { margin-left: auto; font-size: 12px; }
+
+/* The marker that patient rows went to the pharmacist and not to the model.
+   It sits on the rows rather than in a footnote, because a claim about where
+   data went is only useful next to the data it is about. */
+.tag.phi { border-color: var(--brand); color: var(--brand); }
+
+/* Wide result sets are read, not reflowed: eight columns squeezed into the
+   panel width is a table nobody can check prose against. */
+.table-scroll { overflow-x: auto; }
+.query-result table { font-size: 13px; }
+
+.notes {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.query-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 10px;
+}
+.query-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  padding: 12px;
+}
+.query-card h4 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.query-card h4 .tag { margin-left: 6px; vertical-align: middle; }
+.query-card button { margin-top: auto; }

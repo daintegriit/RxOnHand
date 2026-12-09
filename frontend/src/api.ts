@@ -74,6 +74,30 @@ async function refreshAccessToken(): Promise<boolean> {
   return inFlightRefresh;
 }
 
+/** An HTTP failure, with the body's `detail` kept rather than stringified.
+ *
+ *  FastAPI's `detail` is not always a string -- the assistant's 503 carries
+ *  `{error, queries}` so a client can offer the queries without a second round
+ *  trip. The previous code interpolated it straight into an Error message,
+ *  which rendered "[object Object]" to the user and threw away the payload
+ *  that would have told them what to do instead.
+ */
+export class ApiError extends Error {
+  status: number;
+  detail: unknown;
+
+  constructor(status: number, detail: unknown) {
+    const message =
+      typeof detail === "string"
+        ? detail
+        : (detail as { error?: string } | null)?.error ?? `Request failed (${status}).`;
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.detail = detail;
+  }
+}
+
 async function request<T>(path: string, init: RequestInit = {}, retrying = false): Promise<T> {
   const response = await fetch(`${BASE}${path}`, {
     ...init,
@@ -99,7 +123,7 @@ async function request<T>(path: string, init: RequestInit = {}, retrying = false
   }
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    throw new Error(body.detail ?? `Request failed (${response.status}).`);
+    throw new ApiError(response.status, body.detail);
   }
   return response.json() as Promise<T>;
 }
@@ -168,6 +192,19 @@ export const api = {
     }),
   owedFill: (id: number) => request<QueuedFill>(`/api/fills/${id}/owed`, { method: "POST" }),
   clinicalCheck: (id: number) => request<ClinicalCheck>(`/api/fills/${id}/clinical`),
+
+  assistantQueries: () =>
+    request<{ queries: AssistantQuery[] }>("/api/ai/assistant/queries"),
+  ask: (question: string) =>
+    request<AssistantResult>(scoped("/api/ai/assistant/ask"), {
+      method: "POST",
+      body: JSON.stringify({ question }),
+    }),
+  runAssistantQuery: (name: string, params: Record<string, string | number>) =>
+    request<AssistantResult>(scoped("/api/ai/assistant/query"), {
+      method: "POST",
+      body: JSON.stringify({ name, params }),
+    }),
   modules: () => request<ModuleMeta[]>("/api/ai/modules"),
   runNightly: () => request<NightlyResult>(scoped("/api/ai/nightly"), { method: "POST" }),
   transfers: () =>
@@ -395,6 +432,44 @@ export type ClinicalCheck = {
       reason: string | null;
     }[];
     duplicate_therapy: { drug_names: string[]; shared_classes: string[] }[];
+  };
+};
+export type AssistantParam = {
+  name: string;
+  type: "integer" | "string";
+  required: boolean;
+  description: string;
+};
+export type AssistantQuery = {
+  name: string;
+  description: string;
+  parameters: AssistantParam[];
+  touches_patient_data: boolean;
+  examples: string[];
+};
+export type AssistantRun = {
+  query: string;
+  description: string;
+  params: Record<string, string | number>;
+  rows: Record<string, unknown>[];
+  row_count: number;
+  truncated: boolean;
+  contains_patient_data: boolean;
+  /** False for patient queries. The rows went to the pharmacist and not to the
+   *  model, and the UI says so where the rows are, not in a footnote. */
+  shown_to_model: boolean;
+};
+export type AssistantResult = {
+  module: string;
+  generated_at: string;
+  confidence: string;
+  notes: string[];
+  data: {
+    question: string;
+    answer: string | null;
+    refused: string | null;
+    planner_used: boolean;
+    queries_run: AssistantRun[];
   };
 };
 export type PullResult = {
