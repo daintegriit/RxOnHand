@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { NavLink, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 
 import { api, getStore, hasToken, setStore, signOut, type Store, type User } from "./api";
+import ThemePicker from "./components/ThemePicker";
 import Alerts from "./pages/Alerts";
 import Customers from "./pages/Customers";
 import DrugDetail from "./pages/DrugDetail";
@@ -101,6 +102,7 @@ function StaffShell() {
               </select>
             </label>
           )}
+          <ThemePicker />
           {user && (
             <div>
               {user.full_name}

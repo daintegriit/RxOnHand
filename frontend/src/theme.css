@@ -1,0 +1,176 @@
+/* RxPulse themes.
+ *
+ * Two independent axes, deliberately kept apart:
+ *
+ *   THEME   — palette. Set on <html data-theme="...">. Four of them.
+ *   DENSITY — spacing, radius, shadow. Set by the container class
+ *             (.shell for the staff console, .finder for the customer page).
+ *
+ * Keeping them separate is what lets the same palette read as an instrument
+ * panel at a counter and as a calm consumer page on a phone. The staff console
+ * is read between customers under time pressure: its density is doing work,
+ * and padding it out to look friendlier would cost rows on the Runway, which
+ * exists precisely so seventeen drugs fit on one screen.
+ *
+ * One rule holds across every theme: severity colours mean severity and
+ * nothing else. No theme may use its critical or caution hue decoratively,
+ * because the moment red appears as an accent it stops meaning "this runs out
+ * before your order lands".
+ */
+
+:root {
+  --sans: "IBM Plex Sans", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
+  --space: 8px;
+}
+
+/* ---------- counter: the original instrument panel ---------- */
+
+:root,
+:root[data-theme="counter"] {
+  --ground: #f2f4f1;
+  --surface: #ffffff;
+  --ink: #16211c;
+  --muted: #5c6b62;
+  --rule: #d3dad3;
+  --rule-strong: #b6c0b7;
+
+  --brand: #2e6f5e;
+  --brand-deep: #1d4a3e;
+  --on-brand: #ffffff;
+  --accent: #b87400;
+
+  --critical: #a8352a;
+  --caution: #b87400;
+  --steady: #2e6f5e;
+  --inert: #8d9a90;
+}
+
+/* ---------- care: deep teal, care teal, coral ---------- */
+
+:root[data-theme="care"] {
+  --ground: #f3ede6;
+  --surface: #ffffff;
+  --ink: #15312f;
+  --muted: #5d7472;
+  --rule: #e0d7cd;
+  --rule-strong: #c3b6a9;
+
+  --brand: #12b8b0;
+  --brand-deep: #195a5f;
+  --on-brand: #ffffff;
+  --accent: #d97f6c;
+
+  /* Coral is this theme's accent, so critical moves well clear of it into a
+     deeper red. Two warm tones that could be confused at a glance is exactly
+     the failure this palette risks. */
+  --critical: #9e2b20;
+  --caution: #c06a12;
+  --steady: #12867f;
+  --inert: #9aa8a6;
+}
+
+/* ---------- caribbean: caribbean current, moonstone, orange peel ---------- */
+
+:root[data-theme="caribbean"] {
+  --ground: #ede7e3;
+  --surface: #ffffff;
+  --ink: #15303a;
+  --muted: #5a7482;
+  --rule: #d8d2cd;
+  --rule-strong: #b7b0aa;
+
+  --brand: #489fb5;
+  --brand-deep: #16697a;
+  --on-brand: #ffffff;
+  --accent: #ffa62b;
+
+  --critical: #a33225;
+  --caution: #c67a0a;
+  --steady: #16697a;
+  --inert: #92a2aa;
+}
+
+/* ---------- violet: deep violet with a teal signal ---------- */
+
+:root[data-theme="violet"] {
+  --ground: #f7f8fa;
+  --surface: #ffffff;
+  --ink: #241b43;
+  --muted: #6a6686;
+  --rule: #e0dfeb;
+  --rule-strong: #bbb8ce;
+
+  --brand: #0fb7b8;
+  --brand-deep: #413074;
+  --on-brand: #ffffff;
+  --accent: #736fa1;
+
+  --critical: #a32d3f;
+  --caution: #b5700d;
+  --steady: #0d9192;
+  --inert: #9a97ae;
+}
+
+/* ---------- density ---------- */
+
+/* Staff console: tight. Rows per screen is the point. */
+.shell {
+  --radius: 3px;
+  --radius-card: 3px;
+  --card-pad: 10px 12px;
+  --shadow-card: none;
+  --section-gap: calc(var(--space) * 2);
+}
+
+/* Customer page: open. Read once, on a phone, by someone who is not at work. */
+.finder {
+  --radius: 10px;
+  --radius-card: 16px;
+  --card-pad: calc(var(--space) * 2.5);
+  --shadow-card: 0 1px 2px rgba(20, 40, 45, 0.04), 0 6px 24px rgba(20, 40, 45, 0.07);
+  --section-gap: calc(var(--space) * 4);
+}
+
+/* The login screen sits outside both shells and borrows the open density. */
+.login {
+  --radius: 10px;
+  --radius-card: 16px;
+  --card-pad: calc(var(--space) * 3);
+  --shadow-card: 0 1px 2px rgba(20, 40, 45, 0.04), 0 6px 24px rgba(20, 40, 45, 0.07);
+  --section-gap: calc(var(--space) * 3);
+}
+
+/* ---------- theme switcher ---------- */
+
+.theme-picker {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.theme-swatch {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  background-clip: padding-box;
+  position: relative;
+}
+.theme-swatch:hover { transform: scale(1.1); }
+.theme-swatch[aria-pressed="true"] {
+  border-color: var(--ink);
+}
+.theme-swatch[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  border: 1.5px solid var(--surface);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-swatch:hover { transform: none; }
+}

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { api, setStore } from "../api";
+import ThemePicker from "../components/ThemePicker";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -27,8 +28,11 @@ export default function Login() {
 
   return (
     <div className="login">
-      <div className="wordmark" style={{ marginBottom: 20 }}>
-        Rx<span>Pulse</span>
+      <div className="spread" style={{ alignItems: "center", marginBottom: 20 }}>
+        <div className="wordmark">
+          Rx<span>Pulse</span>
+        </div>
+        <ThemePicker compact />
       </div>
       <div className="panel">
         <h2>Staff sign in</h2>

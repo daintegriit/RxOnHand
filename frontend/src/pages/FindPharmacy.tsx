@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import { publicApi, type AvailabilityResponse, type PublicDrug } from "../api";
+import ThemePicker from "../components/ThemePicker";
 
 const AVAILABILITY_TEXT: Record<string, string> = {
   in_stock: "In stock",
@@ -65,14 +66,17 @@ export default function FindPharmacy() {
 
   return (
     <div className="finder">
-      <div className="spread" style={{ alignItems: "center" }}>
+      <div className="finder-head">
         <div className="wordmark">Rx<span>Pulse</span></div>
-        <Link to="/staff/login" className="muted" style={{ fontSize: 14 }}>Staff sign in</Link>
+        <div className="row" style={{ gap: 16 }}>
+          <ThemePicker compact />
+          <Link to="/staff/login" className="muted" style={{ fontSize: 14 }}>Staff sign in</Link>
+        </div>
       </div>
 
-      <h1 style={{ marginTop: 48 }}>Find a medication near you</h1>
-      <p className="muted">
-        Check which of our pharmacies has an item today and what it costs before you drive over.
+      <h1>Find a medication near you</h1>
+      <p className="lede">
+        See which of our pharmacies has it today and what it costs, before you drive over.
       </p>
 
       <div className="search">
@@ -111,10 +115,17 @@ export default function FindPharmacy() {
       )}
 
       {result && (
-        <div style={{ marginTop: 32 }}>
-          <h2>
-            {result.drug.name} {result.drug.strength}
-          </h2>
+        <div>
+          <div className="result-head">
+            <h2>
+              {result.drug.name} <span className="muted">{result.drug.strength}</span>
+            </h2>
+            {result.drug.brand_names && (
+              <div className="muted" style={{ fontSize: 14, marginTop: 2 }}>
+                {result.drug.generic_name} · sold as {result.drug.brand_names}
+              </div>
+            )}
+          </div>
           {result.drug.controlled ? (
             <div className="notice critical" style={{ marginTop: 12 }}>
               We don't publish stock levels for controlled medications. Call a branch below and the
@@ -137,27 +148,31 @@ export default function FindPharmacy() {
             </>
           )}
 
-          {result.stores.map((store) => (
-            <div className="store-result" key={store.store_id}>
-              <div>
-                <strong>{store.name}</strong>
-                <div className="muted" style={{ fontSize: 14 }}>{store.address}</div>
-                <div className="dist">
-                  {store.distance_miles} mi · {store.hours}
-                  {store.phone && ` · ${store.phone}`}
+          {result.stores.map((store) => {
+            const isNearest = result.nearest_in_stock?.store_id === store.store_id;
+            return (
+              <div className={`store-result${isNearest ? " nearest" : ""}`} key={store.store_id}>
+                <div>
+                  {isNearest && <div className="nearest-flag">Closest with it in stock</div>}
+                  <h3>{store.name}</h3>
+                  <div className="addr">{store.address}</div>
+                  <div className="dist">
+                    {store.distance_miles} mi away · {store.hours}
+                    {store.phone && ` · ${store.phone}`}
+                  </div>
+                </div>
+                <div>
+                  <div className={`avail ${store.availability}`}>
+                    {AVAILABILITY_TEXT[store.availability]}
+                  </div>
+                  <div className="price">${store.price.toFixed(2)}</div>
+                  <div className="price-note">per unit, cash price</div>
                 </div>
               </div>
-              <div>
-                <div className={`avail ${store.availability}`}>
-                  {AVAILABILITY_TEXT[store.availability]}
-                </div>
-                <div className="price">${store.price.toFixed(2)}</div>
-                <div className="muted" style={{ fontSize: 12, textAlign: "right" }}>per unit, cash</div>
-              </div>
-            </div>
-          ))}
+            );
+          })}
 
-          <p className="muted" style={{ fontSize: 13, marginTop: 16 }}>{result.disclaimer}</p>
+          <p className="disclaimer">{result.disclaimer}</p>
         </div>
       )}
     </div>
