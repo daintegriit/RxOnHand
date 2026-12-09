@@ -11,7 +11,6 @@ raises questions for a pharmacist; it does not accuse anyone of anything.
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
-import numpy as np
 from sqlmodel import Session, select
 
 from app.ai.base import AIModule, ModuleResult, ModuleStatus, NotImplementedYet, register

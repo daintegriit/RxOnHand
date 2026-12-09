@@ -17,30 +17,32 @@ from datetime import UTC, datetime, date
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlmodel import Session, select
 
+from app.core.config import settings
 from app.core.db import get_session
 from app.models import Drug, Store
 from app.services import inventory
 from app.services.geo import bounding_box, haversine_miles
+from app.services.ratelimit import build_limiter, client_identity
 
 router = APIRouter(prefix="/api/public", tags=["public"])
 
 TYPICAL_FILL_UNITS = 30
 MAX_RADIUS_MILES = 250.0
 
-# Naive per-process limiter. Correct for a single worker in development; move to
-# Redis or the edge before this is exposed to the internet.
-_HITS: dict[str, list[float]] = {}
-RATE_LIMIT_PER_MINUTE = 60
+# Shared across workers when REDIS_URL is set, per-process otherwise.
+# See services/ratelimit.py for why the caller's identity is not just
+# request.client.host once there is a load balancer in front.
+_limiter = build_limiter(settings.redis_url)
 
 
 def rate_limit(request: Request) -> None:
-    now = datetime.now(UTC).timestamp()
-    caller = request.client.host if request.client else "unknown"
-    window = [t for t in _HITS.get(caller, []) if now - t < 60]
-    if len(window) >= RATE_LIMIT_PER_MINUTE:
-        raise HTTPException(status_code=429, detail="Too many lookups. Wait a minute and try again.")
-    window.append(now)
-    _HITS[caller] = window
+    caller = client_identity(request, settings.trusted_proxy_hops)
+    if not _limiter.hit(caller, settings.public_rate_limit):
+        raise HTTPException(
+            status_code=429,
+            detail="Too many lookups. Wait a minute and try again.",
+            headers={"Retry-After": "60"},
+        )
 
 
 def catalog_matches(session: Session, q: str, limit: int = 10) -> list[Drug]:

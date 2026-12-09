@@ -1,9 +1,30 @@
-.PHONY: setup seed api web test fmt
+.PHONY: setup migrate migration downgrade reset seed api web test
 
 setup:
 	cd backend && python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
 	cd frontend && npm install
 	cp -n .env.example backend/.env || true
+
+# Apply every migration up to head. Safe to run repeatedly; run it after every pull.
+migrate:
+	cd backend && . .venv/bin/activate && alembic upgrade head
+
+# Generate a migration from model changes:  make migration m="add recall table"
+# Always read the generated file before committing it — autogenerate misses
+# column renames (it sees a drop plus an add) and server-side defaults.
+migration:
+	@test -n "$(m)" || (echo 'Usage: make migration m="what changed"'; exit 1)
+	cd backend && . .venv/bin/activate && alembic revision --autogenerate -m "$(m)"
+
+downgrade:
+	cd backend && . .venv/bin/activate && alembic downgrade -1
+
+# Throw the local database away and rebuild it from migrations + seed data.
+# This is for the demo dataset only; it is not an upgrade path.
+reset:
+	rm -f backend/rxpulse.db
+	$(MAKE) migrate
+	$(MAKE) seed
 
 seed:
 	cd backend && . .venv/bin/activate && python -m app.seed

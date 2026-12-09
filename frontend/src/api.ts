@@ -1,6 +1,7 @@
 const BASE = "";
 
 let token: string | null = localStorage.getItem("rxpulse_token");
+let refreshToken: string | null = localStorage.getItem("rxpulse_refresh");
 let storeId: number | null = Number(localStorage.getItem("rxpulse_store")) || null;
 
 export function setStore(id: number | null) {
@@ -25,11 +26,55 @@ export function setToken(value: string | null) {
   else localStorage.removeItem("rxpulse_token");
 }
 
+function setRefreshToken(value: string | null) {
+  refreshToken = value;
+  if (value) localStorage.setItem("rxpulse_refresh", value);
+  else localStorage.removeItem("rxpulse_refresh");
+}
+
+export function signOut() {
+  setToken(null);
+  setRefreshToken(null);
+}
+
 export function hasToken() {
   return Boolean(token);
 }
 
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+/** One refresh in flight at a time. Without this, a page that fires six
+ *  requests on mount would run six refreshes and five of them would race. */
+let inFlightRefresh: Promise<boolean> | null = null;
+
+async function refreshAccessToken(): Promise<boolean> {
+  if (!refreshToken) return false;
+  if (inFlightRefresh) return inFlightRefresh;
+
+  inFlightRefresh = (async () => {
+    try {
+      const response = await fetch("/api/auth/refresh", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh_token: refreshToken }),
+      });
+      if (!response.ok) {
+        signOut();
+        return false;
+      }
+      const data = (await response.json()) as TokenPair;
+      setToken(data.access_token);
+      setRefreshToken(data.refresh_token);
+      return true;
+    } catch {
+      return false;
+    } finally {
+      inFlightRefresh = null;
+    }
+  })();
+
+  return inFlightRefresh;
+}
+
+async function request<T>(path: string, init: RequestInit = {}, retrying = false): Promise<T> {
   const response = await fetch(`${BASE}${path}`, {
     ...init,
     headers: {
@@ -38,8 +83,18 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
       ...(init.headers ?? {}),
     },
   });
+
+  // Access tokens are short-lived now, so a 401 usually means "expired", not
+  // "signed out". Try one refresh before giving up; `retrying` stops a loop
+  // when the refresh succeeds but the endpoint still refuses (e.g. a 401 that
+  // is really a role problem).
+  if (response.status === 401 && !retrying) {
+    if (await refreshAccessToken()) return request<T>(path, init, true);
+    signOut();
+    throw new Error("Session expired. Sign in again.");
+  }
   if (response.status === 401) {
-    setToken(null);
+    signOut();
     throw new Error("Session expired. Sign in again.");
   }
   if (!response.ok) {
@@ -54,8 +109,9 @@ export const api = {
     const body = new URLSearchParams({ username: email, password });
     const response = await fetch("/api/auth/token", { method: "POST", body });
     if (!response.ok) throw new Error("Email or password is wrong.");
-    const data = (await response.json()) as { access_token: string };
+    const data = (await response.json()) as TokenPair;
     setToken(data.access_token);
+    setRefreshToken(data.refresh_token);
     return data;
   },
   me: () => request<User>("/api/auth/me"),
@@ -189,6 +245,12 @@ export type Transfer = {
   receiving_days_of_supply: number;
 };
 
+export type TokenPair = {
+  access_token: string;
+  refresh_token: string;
+  token_type: string;
+  expires_in: number;
+};
 export type User = { id: number; email: string; full_name: string; role: string; store_id: number | null };
 export type Lot = { batch_id: number; lot_number: string; units: number };
 export type RunwayRow = {
@@ -213,6 +275,9 @@ export type DrugStock = {
   on_hand: number;
   lots: number;
   earliest_expiry: string | null;
+  unit_price: number;
+  mean_daily_demand: number | null;
+  days_of_supply: number | null;
 };
 export type Batch = {
   id: number;

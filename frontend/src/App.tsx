@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { NavLink, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 
-import { api, getStore, hasToken, setStore, setToken, type Store, type User } from "./api";
+import { api, getStore, hasToken, setStore, signOut, type Store, type User } from "./api";
 import Alerts from "./pages/Alerts";
 import Customers from "./pages/Customers";
 import DrugDetail from "./pages/DrugDetail";
@@ -53,8 +53,8 @@ function StaffShell() {
     window.location.reload(); // every page is scoped to a store; refetch them all
   }
 
-  function signOut() {
-    setToken(null);
+  function handleSignOut() {
+    signOut();            // clears both tokens
     setStore(null);
     navigate("/staff/login");
   }
@@ -94,7 +94,7 @@ function StaffShell() {
               <span className="muted">{user.role}</span>
             </div>
           )}
-          <button onClick={signOut}>Sign out</button>
+          <button onClick={handleSignOut}>Sign out</button>
         </footer>
       </aside>
       <main className="main">

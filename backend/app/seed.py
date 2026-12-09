@@ -21,7 +21,7 @@ from datetime import date, datetime, timedelta
 import numpy as np
 from sqlmodel import Session, SQLModel, delete, select
 
-from app.core.db import engine, init_db
+from app.core.db import engine, ensure_schema
 from app.core.security import hash_password
 from app.models import Customer, Drug, Prescription, Role, Store, StorePrice, Supplier, User
 from app.services import fills as workflow
@@ -114,7 +114,7 @@ def wipe(session: Session) -> None:
 
 
 def seed() -> None:
-    init_db()
+    ensure_schema()
     with Session(engine) as session:
         wipe(session)
         today = date.today()
