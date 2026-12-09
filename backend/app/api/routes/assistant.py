@@ -17,6 +17,7 @@ from app.ai.assistant import (
 )
 from app.ai.queries import QueryDenied, QueryInvalid
 from app.api.deps import get_current_user, record_access, resolve_store
+from app.core.config import settings
 from app.core.db import get_session
 from app.models import User
 
@@ -39,8 +40,15 @@ def list_queries(user: User = Depends(get_current_user)):
     A technician is not shown the patient queries. That is not the permission
     boundary -- the executor is -- but a UI that offers a button it will then
     refuse is a UI that teaches people to ignore refusals.
+
+    `planner_available` is here for the same reason. Without it the only way a
+    client can discover that plain-language questions are off is to offer the
+    box, let someone type a question and hand back a failure.
     """
-    return {"queries": available_queries(user)}
+    return {
+        "queries": available_queries(user),
+        "planner_available": bool(settings.anthropic_api_key),
+    }
 
 
 @router.post("/ask")

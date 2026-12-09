@@ -194,7 +194,9 @@ export const api = {
   clinicalCheck: (id: number) => request<ClinicalCheck>(`/api/fills/${id}/clinical`),
 
   assistantQueries: () =>
-    request<{ queries: AssistantQuery[] }>("/api/ai/assistant/queries"),
+    request<{ queries: AssistantQuery[]; planner_available: boolean }>(
+      "/api/ai/assistant/queries",
+    ),
   ask: (question: string) =>
     request<AssistantResult>(scoped("/api/ai/assistant/ask"), {
       method: "POST",

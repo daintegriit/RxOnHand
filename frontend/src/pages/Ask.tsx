@@ -32,7 +32,16 @@ export default function Ask() {
   useEffect(() => {
     api
       .assistantQueries()
-      .then((r) => setQueries(r.queries))
+      .then((r) => {
+        setQueries(r.queries);
+        // Learned up front rather than by letting someone type a question and
+        // handing them a failure for it.
+        if (!r.planner_available) {
+          setPlannerOff(
+            "No model is configured, so plain-language questions are off.",
+          );
+        }
+      })
       .catch((e) => setError(e instanceof Error ? e.message : String(e)));
   }, []);
 
@@ -127,8 +136,7 @@ export default function Ask() {
 
       {plannerOff && (
         <div className="notice">
-          <strong>Plain-language questions are off.</strong> {plannerOff} The queries below
-          are unaffected — they never needed a model.
+          {plannerOff} The queries below are unaffected — they never needed a model.
         </div>
       )}
 
@@ -262,8 +270,25 @@ function QueryRows({ run }: { run: AssistantRun }) {
   );
 }
 
+const ISO_DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/;
+
 function formatCell(value: unknown) {
   if (value === null || value === undefined) return "—";
   if (typeof value === "boolean") return value ? "yes" : "no";
+  // The API returns timestamps as ISO strings, microseconds and all. Printed
+  // raw they are the widest column in the table and the hardest to read, in a
+  // table whose only job is to be read against a sentence.
+  if (typeof value === "string" && ISO_DATETIME.test(value)) {
+    const when = new Date(value);
+    if (!Number.isNaN(when.getTime())) {
+      return when.toLocaleString(undefined, {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      });
+    }
+  }
   return String(value);
 }
