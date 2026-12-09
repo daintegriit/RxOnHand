@@ -151,15 +151,22 @@ class ClinicalChecksModule(AIModule):
         """Check the pending fill, or every drug the customer is on."""
         targets = [pending] if pending else self._active_drugs(session, customer.id)
         if not targets:
+            # Every key the populated branch returns, so a consumer never has
+            # to tell "false" apart from "the key wasn't there".
             return {
                 "evaluated_against": [],
                 "conflicts": [],
                 "unevaluated": allergy.split_allergies(customer.allergies),
+                "checked": [],
+                "set_aside": [],
+                "on_file": bool(allergy.split_allergies(customer.allergies)),
                 "clear": False,
+                "state": "unknown",
                 "reason": "No drug to check against.",
             }
 
-        conflicts, unevaluated, checked = [], set(), set()
+        conflicts, unevaluated, checked, set_aside = [], set(), set(), set()
+        on_file = False
         for drug in targets:
             result = allergy.check(customer.allergies, drug.name, drug.pharm_classes)
             for finding in result.conflicts:
@@ -173,15 +180,28 @@ class ClinicalChecksModule(AIModule):
                 )
             unevaluated.update(result.unevaluated)
             checked.update(result.checked)
+            set_aside.update(result.set_aside)
+            on_file = on_file or result.on_file
 
         return {
             "evaluated_against": [d.name for d in targets],
             "conflicts": conflicts,
             "unevaluated": sorted(unevaluated),
             "checked": sorted(checked),
-            # Clear means something was checked and nothing collided. An empty
-            # conflict list with nothing checked is unknown, not clear.
-            "clear": not conflicts and bool(checked) and not unevaluated,
+            # Recognised terms with no pharmacologic class to collide with
+            # (latex, shellfish), and the phrases meaning "asked, none".
+            # Named rather than dropped so nobody reads silence as a match.
+            "set_aside": sorted(set_aside),
+            "on_file": on_file,
+            # One rule, defined on AllergyCheck. Restating it here is how the
+            # queue and this panel came to disagree about the same fill.
+            "clear": not conflicts and not unevaluated and bool(checked or set_aside),
+            "state": (
+                "conflict" if conflicts
+                else "none_on_file" if not on_file
+                else "clear" if not unevaluated and (checked or set_aside)
+                else "unknown"
+            ),
         }
 
     def _active_drugs(self, session: Session, customer_id: int) -> list[Drug]:

@@ -323,11 +323,9 @@ def queue_view(session: Session, store_id: int) -> list[dict]:
         # a reason to look before deciding whether to look.
         allergy_state = "unknown"
         if drug is not None and customer is not None:
-            checked = allergy.check(customer.allergies, drug.name, drug.pharm_classes)
-            if checked.conflicts:
-                allergy_state = "conflict"
-            elif checked.is_clear:
-                allergy_state = "clear"
+            allergy_state = allergy.check(
+                customer.allergies, drug.name, drug.pharm_classes
+            ).state
 
         rows.append(
             {
@@ -336,9 +334,10 @@ def queue_view(session: Session, store_id: int) -> list[dict]:
                 "drug_strength": drug.strength if drug else None,
                 "controlled_schedule": drug.controlled_schedule if drug else None,
                 "owed": fill.quantity_requested - fill.quantity_dispensed,
-                # clear | conflict | unknown. "unknown" is deliberately not
-                # "clear": an allergy the system could not interpret is a
-                # reason to look, not a reason to proceed.
+                # clear | conflict | unknown | none_on_file. The verdict is
+                # AllergyCheck.state rather than a second reading of the same
+                # rule here: restated, the two drifted, and it was this copy --
+                # the one on the screen -- that was the lenient one.
                 "allergy_state": allergy_state,
             }
         )

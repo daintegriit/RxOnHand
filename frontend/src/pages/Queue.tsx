@@ -131,9 +131,12 @@ export default function Queue() {
   );
 }
 
+// Only the states that need acting on get a badge. "clear" is silent, because
+// a badge on every row is wallpaper.
 const ALLERGY_LABEL: Record<QueuedFill["allergy_state"], string | null> = {
   conflict: "Allergy conflict",
   unknown: "Allergy not verified",
+  none_on_file: "No allergies on file",
   clear: null,
 };
 
@@ -199,9 +202,23 @@ function FillCard({
             </>
           )}
           {checks.data.allergy.conflicts.length === 0 &&
-            checks.data.allergy.unevaluated.length === 0 && (
-              <div>No allergy conflict against this drug&rsquo;s class.</div>
-            )}
+            checks.data.allergy.unevaluated.length === 0 &&
+            (checks.data.allergy.on_file === false ? (
+              <div>
+                No allergies recorded for this patient — so nothing was checked.
+                Ask before dispensing.
+              </div>
+            ) : (
+              <div>
+                No allergy conflict against this drug&rsquo;s class.
+                {(checks.data.allergy.set_aside?.length ?? 0) > 0 && (
+                  <>
+                    {" "}Set aside as not a drug class:{" "}
+                    {checks.data.allergy.set_aside!.join(", ")}.
+                  </>
+                )}
+              </div>
+            ))}
           {checks.data.duplicate_therapy.length > 0 && (
             <>
               <h4 style={{ marginTop: 8 }}>Duplicate therapy</h4>

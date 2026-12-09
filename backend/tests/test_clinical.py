@@ -76,6 +76,59 @@ def test_multiple_allergies_are_each_evaluated():
     assert "sulfa" in result.checked
 
 
+def test_a_record_holding_only_a_non_drug_allergy_is_clear():
+    """Latex was recognised and set aside, so the check ran to completion.
+
+    Reporting this as unverified was the first version's behaviour, and it is
+    wrong in a way that matters: a fifth of patient records carry latex, and
+    no amount of pharmacist work could ever clear the badge, because there is
+    nothing to resolve. An unverified state that cannot be resolved trains
+    people to ignore the one that can.
+    """
+    result = allergy.check("latex", "Amoxicillin", PENICILLIN)
+    assert result.state == "clear"
+    assert result.is_clear
+    assert result.set_aside == ["latex"]
+
+
+def test_a_partly_interpretable_record_is_not_clear():
+    """Half the record parsed and nothing collided. That is not clear.
+
+    This passed in the first version, because is_clear asked only whether
+    something had been checked -- not whether everything had. One
+    uninterpreted term is enough to withhold the verdict.
+    """
+    result = allergy.check("penicillin, that pink stuff", "Lisinopril", ACE)
+    assert not result.conflicts
+    assert result.checked == ["penicillin"]
+    assert result.unevaluated == ["that pink stuff"]
+    assert result.is_clear is False
+    assert result.state == "unknown"
+
+
+def test_no_allergies_on_file_is_its_own_state():
+    """Distinct from "unknown", because it is a different person's job.
+
+    Unknown means a pharmacist has to read text the matcher couldn't. Nothing
+    on file means nobody has asked the patient. Most records carry no allergy
+    text, so folding this into unknown greys out most of the queue.
+    """
+    for empty in (None, "", "   "):
+        result = allergy.check(empty, "Amoxicillin", PENICILLIN)
+        assert result.state == "none_on_file"
+        assert result.is_clear is False
+        assert result.unevaluated == []
+
+
+def test_an_explicit_denial_of_allergies_reads_as_clear():
+    """"NKDA" is an answer, not a blank. Someone asked and recorded it."""
+    for stated in ("NKDA", "nka", "no known drug allergies", "none"):
+        result = allergy.check(stated, "Amoxicillin", PENICILLIN)
+        assert result.state == "clear", stated
+
+
+
+
 # --- adherence ------------------------------------------------------------
 
 
@@ -152,6 +205,40 @@ def test_a_pending_fill_that_does_not_conflict_is_cleared(session, patient):
     result = MODULE.run(session, customer_id=patient["customer"].id, drug_id=patient["lisin"].id)
     assert result["data"]["allergy"]["conflicts"] == []
     assert result["data"]["allergy"]["clear"] is True
+
+
+def test_the_queue_badge_and_the_clinical_panel_cannot_disagree(session, patient):
+    """Both read one rule off AllergyCheck instead of each restating it.
+
+    They were two statements of one sentence and they drifted: the panel
+    required that nothing be left uninterpreted, the queue badge did not. The
+    lenient one was the badge -- the only one a pharmacist sees without
+    clicking through.
+    """
+    customer, drug = patient["customer"], patient["amox"]
+    customer.allergies = "penicillin, that pink stuff"
+    session.add(customer)
+    session.commit()
+
+    panel = MODULE.run(session, customer_id=customer.id, drug_id=drug.id)
+    direct = allergy.check(customer.allergies, drug.name, drug.pharm_classes)
+
+    # A conflict outranks the uninterpreted term; both must say so.
+    assert panel["data"]["allergy"]["state"] == direct.state == "conflict"
+    assert panel["data"]["allergy"]["clear"] is direct.is_clear is False
+
+
+def test_a_patient_with_no_allergies_recorded_is_not_cleared(session, patient):
+    """An empty allergy field is an unasked question, not an answer."""
+    customer = patient["customer"]
+    customer.allergies = ""
+    session.add(customer)
+    session.commit()
+
+    result = MODULE.run(session, customer_id=customer.id, drug_id=patient["lisin"].id)
+    assert result["data"]["allergy"]["state"] == "none_on_file"
+    assert result["data"]["allergy"]["clear"] is False
+    assert result["data"]["allergy"]["on_file"] is False
 
 
 def test_every_result_states_that_interactions_were_not_checked(session, patient):

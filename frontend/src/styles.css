@@ -386,8 +386,12 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* ---------- clinical flags on the fill queue ---------- */
 
-/* Three states, and the third is the reason this exists: an allergy the
-   system could not interpret must not look like one it cleared. */
+/* Four states, and the two quiet ones are the reason this exists: an allergy
+   the system could not interpret must not look like one it cleared, and a
+   patient nobody has asked must not look like either. They are coloured
+   differently from each other on purpose -- unverified is a pharmacist
+   reading text the matcher couldn't, nothing-on-file is a technician asking
+   a question, and one is more urgent than the other. */
 .allergy-flag {
   display: inline-flex;
   align-items: center;
@@ -405,6 +409,10 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .allergy-flag.unknown {
   background: color-mix(in srgb, var(--caution) 15%, transparent);
   color: var(--caution);
+}
+.allergy-flag.none_on_file {
+  background: color-mix(in srgb, var(--muted) 12%, transparent);
+  color: var(--muted);
 }
 .allergy-flag.clear { color: var(--muted); padding-left: 0; }
 

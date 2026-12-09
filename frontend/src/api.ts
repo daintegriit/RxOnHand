@@ -360,9 +360,15 @@ export type QueuedFill = {
   note: string;
   created_at: string;
   filled_by: number | null;
-  /** clear | conflict | unknown. "unknown" is not "clear": an allergy the
-   *  system could not interpret is a reason to look, not to proceed. */
-  allergy_state: "clear" | "conflict" | "unknown";
+  /** clear | conflict | unknown | none_on_file.
+   *
+   *  "unknown" is not "clear": an allergy the system could not interpret is a
+   *  reason to look, not to proceed. "none_on_file" is split out from it
+   *  because they are different jobs -- unknown means a pharmacist has to read
+   *  text the matcher couldn't, none_on_file means nobody has asked the
+   *  patient yet. Most records carry no allergy text, so merging them greys
+   *  out most of the queue and the badge stops being read at all. */
+  allergy_state: "clear" | "conflict" | "unknown" | "none_on_file";
 };
 export type ClinicalCheck = {
   confidence: string;
@@ -373,7 +379,13 @@ export type ClinicalCheck = {
       conflicts: { drug_name: string; stated_allergy: string; matched_class: string }[];
       unevaluated: string[];
       checked?: string[];
+      /** Recognised terms with no pharmacologic class to collide with (latex,
+       *  shellfish) and the phrases meaning "asked, none". Shown, not dropped,
+       *  so silence is never mistaken for a match. */
+      set_aside?: string[];
+      on_file?: boolean;
       clear: boolean;
+      state?: "clear" | "conflict" | "unknown" | "none_on_file";
     };
     adherence: {
       drug_name: string;
