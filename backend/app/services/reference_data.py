@@ -224,7 +224,7 @@ def parse_pharmacy(record: dict) -> PharmacySite | None:
     # thousands of licensed pharmacies; importing it prints a real business
     # name above a price and a stock count this system invented. A check that
     # could not be completed is not a check that passed.
-    if any(word.strip(".").lower() in _BUSINESS_TOKEN for word in street.split()):
+    if any(word.strip(".,;:").lower() in _BUSINESS_TOKEN for word in street.split()):
         return None
 
     if location.get("address_2"):
