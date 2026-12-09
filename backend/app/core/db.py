@@ -37,8 +37,12 @@ def head_revision() -> str | None:
     from alembic.config import Config
     from alembic.script import ScriptDirectory
 
-    script = ScriptDirectory.from_config(Config(str(ALEMBIC_INI)))
-    return script.get_current_head()
+    # script_location in alembic.ini is relative, and Alembic resolves it
+    # against the working directory. Pin it to the absolute path so this works
+    # regardless of where the process was started from.
+    config = Config(str(ALEMBIC_INI))
+    config.set_main_option("script_location", str(BACKEND_ROOT / "migrations"))
+    return ScriptDirectory.from_config(config).get_current_head()
 
 
 def ensure_schema() -> None:

@@ -24,3 +24,6 @@ dist/
 
 # TypeScript incremental build cache
 *.tsbuildinfo
+
+# Docker env files hold real secrets.
+.env.docker

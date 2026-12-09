@@ -1,16 +1,60 @@
+# Full stack, closest thing to the deployed shape that runs on one machine.
+#
+#   cp .env.docker.example .env.docker   (then edit the secrets)
+#   docker compose --env-file .env.docker up --build
+#   docker compose --env-file .env.docker exec api python -m app.seed
+#
+# The frontend serves the API at /api on its own origin, so the only port that
+# needs publishing is the web one.
+
 services:
   db:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: rxpulse
-      POSTGRES_PASSWORD: rxpulse
-      POSTGRES_DB: rxpulse
-    ports: ["5432:5432"]
+      POSTGRES_USER: ${POSTGRES_USER:-rxpulse}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-rxpulse}
     volumes: ["rxpulse-data:/var/lib/postgresql/data"]
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U rxpulse"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-rxpulse}"]
       interval: 5s
+      timeout: 3s
       retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build: ./backend
+    environment:
+      ENVIRONMENT: ${ENVIRONMENT:-production}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-rxpulse}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-rxpulse}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET}
+      REDIS_URL: redis://redis:6379/0
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:8080}
+      # nginx in the web container appends one hop to X-Forwarded-For. Behind a
+      # cloud load balancer as well, this becomes 2.
+      TRUSTED_PROXY_HOPS: ${TRUSTED_PROXY_HOPS:-1}
+      PUBLIC_RATE_LIMIT: ${PUBLIC_RATE_LIMIT:-60}
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    restart: unless-stopped
+
+  web:
+    build: ./frontend
+    ports: ["${WEB_PORT:-8080}:80"]
+    depends_on:
+      api: {condition: service_healthy}
+    restart: unless-stopped
 
 volumes:
   rxpulse-data:
