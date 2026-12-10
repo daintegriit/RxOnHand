@@ -77,7 +77,7 @@ export default function FindPharmacy() {
   return (
     <div className="finder">
       <div className="finder-head">
-        <div className="wordmark">Rx<span>Pulse</span></div>
+        <div className="wordmark">Rx<span>OnHand</span></div>
         <div className="row" style={{ gap: 16 }}>
           <DataModePicker
             mode={dataMode}

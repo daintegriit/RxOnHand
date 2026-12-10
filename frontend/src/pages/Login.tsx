@@ -30,7 +30,7 @@ export default function Login() {
     <div className="login">
       <div className="spread" style={{ alignItems: "center", marginBottom: 20 }}>
         <div className="wordmark">
-          Rx<span>Pulse</span>
+          Rx<span>OnHand</span>
         </div>
         <ThemePicker compact />
       </div>

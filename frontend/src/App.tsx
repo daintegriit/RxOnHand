@@ -79,7 +79,7 @@ function StaffShell() {
       )}
       <aside className="rail">
         <div className="wordmark">
-          Rx<span>Pulse</span>
+          Rx<span>OnHand</span>
         </div>
         <nav>
           <NavLink to="/staff" end>Runway</NavLink>
