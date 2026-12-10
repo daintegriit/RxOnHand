@@ -1,4 +1,5 @@
-.PHONY: setup docker-env migrate migration downgrade reset import-reference import-nadac seed api web test
+.PHONY: setup docker-env migrate migration downgrade reset import-reference import-nadac \
+	seed api web test up down logs docker-seed
 
 setup:
 	cd backend && python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
@@ -63,3 +64,36 @@ web:
 
 test:
 	cd backend && . .venv/bin/activate && pytest -q
+
+# --- the container stack -------------------------------------------------
+#
+# Every compose command needs --env-file .env.docker, `down` and `logs`
+# included: the compose file declares POSTGRES_PASSWORD and JWT_SECRET as
+# required, so without it even stopping the stack fails on an interpolation
+# error. These targets carry the flag so it cannot be forgotten.
+#
+# Serves the built frontend through nginx with /api proxied on the same
+# origin, which is the shape the deploy has. `make api` + `make web` is the
+# editing loop; this is the checking loop.
+
+COMPOSE = docker compose --env-file .env.docker
+
+up:
+	$(COMPOSE) up -d --build
+	@echo
+	@echo "RxPulse is at http://localhost:$${WEB_PORT:-8080}"
+	@echo "Logs: make logs    Stop: make down"
+
+down:
+	$(COMPOSE) down
+
+logs:
+	$(COMPOSE) logs -f
+
+# The container stack has its own Postgres, which is NOT backend/rxpulse.db.
+# Nothing imported locally is in it. This fills it the same way the server
+# will be filled after the deploy.
+docker-seed:
+	$(COMPOSE) exec api python -m app.import_reference --states NJ NY CT --stores 24 --per-city 1
+	$(COMPOSE) exec api python -m app.import_nadac
+	$(COMPOSE) exec api python -m app.seed

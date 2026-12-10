@@ -79,6 +79,20 @@ one place the system says what it can't do.
 
 ## Deploying
 
+Running the whole stack in containers, which is the shape the deploy has —
+nginx serving the built frontend with `/api` proxied on the same origin:
+
+```bash
+make up          # builds and starts, detached, prints the URL
+make docker-seed # fills the container's Postgres — not backend/rxpulse.db
+make logs
+make down
+```
+
+The container stack has its own Postgres. Nothing imported against the local
+SQLite file is in it, which is why `make docker-seed` exists and why it runs the
+same three commands the server will run after a deploy.
+
 `docs/DEPLOY.md` has the full path to a public URL. The short version:
 
 ```bash
