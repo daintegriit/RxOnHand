@@ -678,8 +678,9 @@ nothing. **Submit** sends it and moves it to `submitted`.
   take part in FEFO picking, expiry projection or a recall, which makes them worse
   than useless on the shelf — they occupy space while being untrackable.
 - **Expiry in the past:** refused.
-- **Quantity exceeding ordered:** accepted with the overage recorded; wholesalers
-  over-ship.
+- **Quantity exceeding ordered:** refused, naming the quantity still outstanding on
+  that line. A line can be received up to what was ordered and no further; a genuine
+  over-shipment is handled as a separate order rather than silently absorbed.
 - **Effect:** a `receipt` transaction per line; a new or updated batch; order moves
   to `received`, or `partial` if lines remain.
 
@@ -895,7 +896,7 @@ displayed as absences. Neither is rendered as a pass.
 | No stock on pull | Hold with stock reason |
 | Receiving without lot or expiry | Refused with the reason |
 | Expiry date in the past | Refused |
-| Over-receipt | Accepted, overage recorded |
+| Over-receipt | Refused, naming the quantity still outstanding |
 | Illegal state transition | Refused by the service layer |
 | Recall feed unreachable | "Recalls were not checked", with the reason |
 | Lot code unparseable | Alert for pharmacist review; no quarantine on a guess |
@@ -1572,7 +1573,7 @@ space while being untrackable.
 | Line missing lot or expiry | Refused, naming the line |
 | Expiry in the past | Refused |
 | Receiving a `draft` | Refused |
-| Quantity above ordered | Accepted; overage recorded |
+| Quantity above ordered | Refused, naming the outstanding quantity |
 
 **Test cases**
 
