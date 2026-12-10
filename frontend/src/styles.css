@@ -1149,3 +1149,112 @@ body:has(.login) {
   .site-halo { animation: none; opacity: 0.4; }
   .site { transition: none; opacity: 1; transform: none; }
 }
+
+/* ---------- the fill queue ---------- */
+
+/* Four lanes, left to right in the order work moves through them. The board
+   is the counter's work in progress, so a lane is a place, not a filter: a
+   fill is physically somewhere -- on the shelf, in a basket, in the bag -- and
+   the column it sits in says which. */
+.lanes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: calc(var(--space) * 1.5);
+  align-items: start;
+}
+
+.lane {
+  background: color-mix(in srgb, var(--ink) 3.5%, transparent);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-card);
+  padding: calc(var(--space) * 1.5);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--space) * 1.25);
+  min-height: 140px;
+}
+
+/* Only two lanes carry a tone, and both are tones about a person's attention
+   rather than about severity: one is waiting on a pharmacist, one is waiting
+   on a customer. Nothing on this board is an emergency, so nothing on it is
+   red. */
+.lane.attention { border-color: color-mix(in srgb, var(--caution) 45%, var(--rule)); }
+.lane.ready { border-color: color-mix(in srgb, var(--brand) 50%, var(--rule)); }
+
+.lane > header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space);
+  padding-bottom: calc(var(--space) * 1.25);
+  border-bottom: 1px solid var(--rule);
+}
+.lane > header h2 {
+  font-family: var(--sans);
+  font-weight: 700;
+  letter-spacing: -0.005em;
+}
+.lane .count {
+  font-family: var(--display);
+  font-variation-settings: "opsz" 18;
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--muted);
+  flex: none;
+}
+.lane.attention .count { color: var(--caution); }
+.lane.ready .count { color: var(--brand-deep); }
+
+.lane-empty {
+  color: var(--muted);
+  font-size: var(--t-small);
+  padding: calc(var(--space) * 2) 0;
+  text-align: center;
+}
+
+/* A fill is a physical basket on a counter, so the card has an edge and a
+   shadow: it is an object, not a table row. */
+.fill-card {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-card);
+  box-shadow: 0 1px 2px rgba(25, 90, 95, 0.06);
+  padding: calc(var(--space) * 1.5);
+  display: flex;
+  flex-direction: column;
+  /* Children size to their content. A column flex container stretches them by
+     default, which turned the allergy badge into a full-width grey block that
+     read as a disabled text field rather than a pill. */
+  align-items: flex-start;
+  gap: 6px;
+}
+.fill-card > h3,
+.fill-card > .meta,
+.fill-card > .clinical-panel { align-self: stretch; }
+.fill-card h3 { font-size: var(--t-small); font-weight: 700; line-height: 1.3; }
+.fill-card .meta { color: var(--muted); font-size: var(--t-micro); }
+
+/* A partial fill owes the customer units. The stripe is the reminder that
+   this basket is not finished even though stock has moved. */
+.fill-card.partial { border-left: 3px solid var(--caution); }
+.fill-card.held { border-left: 3px solid var(--inert); }
+
+.fill-card .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+}
+.fill-card .actions button {
+  font-size: var(--t-micro);
+  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+}
+
+@media (max-width: 1100px) {
+  .lanes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 680px) {
+  .lanes { grid-template-columns: 1fr; }
+}
