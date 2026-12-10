@@ -1,4 +1,4 @@
-.PHONY: setup docker-env migrate migration downgrade reset import-reference seed api web test
+.PHONY: setup docker-env migrate migration downgrade reset import-reference import-nadac seed api web test
 
 setup:
 	cd backend && python3 -m venv .venv && . .venv/bin/activate && pip install -r requirements.txt
@@ -34,6 +34,11 @@ reset:
 	rm -f backend/rxpulse.db
 	$(MAKE) migrate
 	$(MAKE) seed
+
+# Pull real acquisition costs from the CMS NADAC weekly file. Safe to re-run;
+# it only writes the price fields, so it does not disturb seeded inventory.
+import-nadac:
+	cd backend && . .venv/bin/activate && python -m app.import_nadac
 
 # Pull real pharmacy sites (NPPES + Census geocoder) and real drug products
 # (openFDA NDC directory). Slow and rate-limited; `make seed` keeps whatever

@@ -328,3 +328,101 @@ def test_a_cosmetic_coating_difference_does_not_split_a_real_pair():
     coated = rd.parse_product(ndc_record(
         product_ndc="2", brand_name="Lipitor", dosage_form="TABLET, FILM COATED"))
     assert plain.comparable_key == coated.comparable_key
+
+
+# --- NADAC ----------------------------------------------------------------
+
+
+def nadac_rows(csv_text: str) -> list[dict]:
+    import csv
+    import io
+
+    return list(csv.DictReader(io.StringIO(csv_text)))
+
+
+NADAC_SAMPLE = """NDC Description,NDC,NADAC_Per_Unit,Effective_Date,Pricing_Unit,\
+Pharmacy_Type_Indicator,OTC,Explanation_Code,Classification_for_Rate_Setting
+ALBUTEROL SULFATE 90 MCG INHALER,76282067901,0.31247,02/11/2026,EA,C/I,N,1,G
+AMOXICILLIN 875 MG TABLET,42708007830,0.14620,02/11/2026,EA,C/I,N,1,G
+ELIQUIS 5 MG TABLET,00003089460,8.21330,02/11/2026,EA,C/I,N,1,B
+IBUPROFEN 600 MG TABLET,50090812400,0.05910,02/11/2026,EA,C/I,Y,1,G
+"""
+
+
+def test_nadac_rows_are_parsed_with_their_unit_and_week():
+    """A price without its pricing unit cannot be labelled honestly."""
+    costs = rd.parse_acquisition_costs(nadac_rows(NADAC_SAMPLE))
+    assert len(costs) == 4
+    albuterol = costs[0]
+    assert albuterol.per_unit == 0.31247
+    assert albuterol.pricing_unit == "EA"
+    assert albuterol.effective_date == "02/11/2026"
+    assert albuterol.is_generic is True
+    assert costs[2].is_generic is False     # Eliquis is classified B
+    assert costs[3].is_otc is True          # ibuprofen 600 mg
+
+
+def test_a_row_with_no_usable_price_is_skipped_not_defaulted():
+    """Zero standing in for an unreadable price would mean the drug is free."""
+    costs = rd.parse_acquisition_costs(nadac_rows(
+        "NDC,NADAC_Per_Unit,Pricing_Unit\n"
+        "42708007830,,EA\n"
+        "50090812400,0.00000,EA\n"
+        "76282067901,not a number,EA\n"
+        "00003089460,8.21330,EA\n"
+    ))
+    assert [c.ndc for c in costs] == ["00003089460"]
+
+
+def test_the_parser_survives_a_reformatted_header():
+    """CMS has shipped these headers in more than one spelling and order.
+
+    Matching on a normalised key rather than a column position means a
+    reformat surfaces as a missing column with a clear error, instead of
+    prices landing silently in the wrong field.
+    """
+    costs = rd.parse_acquisition_costs(nadac_rows(
+        "ndc,nadac_per_unit,pricing_unit,ndc_description,"
+        "effective_date,classification_for_rate_setting,otc\n"
+        "42708007830,0.14620,EA,AMOXICILLIN 875 MG,02/11/2026,G,N\n"
+    ))
+    assert len(costs) == 1
+    assert costs[0].per_unit == 0.14620
+    assert costs[0].description == "AMOXICILLIN 875 MG"
+
+
+def test_a_file_missing_a_required_column_raises_rather_than_importing_nothing():
+    """Silently importing zero prices looks identical to a drug CMS doesn't price."""
+    with pytest.raises(ValueError, match="no column for"):
+        rd.parse_acquisition_costs([{"drug": "AMOXICILLIN", "cost": "0.14"}])
+
+
+def test_nadac_package_codes_meet_openfda_product_codes():
+    """The join that silently yields nothing if it is wrong.
+
+    NADAC publishes the packaged 11-digit NDC (5-4-2); openFDA publishes
+    product_ndc as 4-4 or 5-4. Both have to reduce to the same labeler+product
+    key, or every drug comes back with no price and the import reports a clean
+    run having matched nothing.
+    """
+    costs = rd.parse_acquisition_costs(nadac_rows(NADAC_SAMPLE))
+    indexed = rd.costs_by_product(costs)
+
+    from app.services.ndc import normalize_ndc
+
+    # left: openFDA product_ndc as it is stored on Drug.ndc_code
+    assert normalize_ndc("0003-0894") in indexed      # 4-4 against a 5-4-2 row
+    assert normalize_ndc("42708-078") in indexed      # 5-4 against a 5-4-2 row
+    assert normalize_ndc("76282-679") in indexed
+
+
+def test_package_sizes_of_one_product_collapse_to_a_single_price():
+    """Averaging two published prices would publish a third nobody did."""
+    costs = rd.parse_acquisition_costs(nadac_rows(
+        "NDC,NADAC_Per_Unit,Pricing_Unit\n"
+        "42708007830,0.14620,EA\n"
+        "42708007890,0.14630,EA\n"
+    ))
+    indexed = rd.costs_by_product(costs)
+    assert len(indexed) == 1
+    assert next(iter(indexed.values())).per_unit == 0.14620

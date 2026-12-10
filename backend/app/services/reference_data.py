@@ -401,3 +401,124 @@ def fetch_products(fetch: Fetcher, generic_name: str, limit: int = 20) -> list[D
     )
     products = parse_products(payload)
     return exact_generic(products, generic_name) or products
+
+
+# --- NADAC (CMS National Average Drug Acquisition Cost) --------------------
+#
+# The one real price in this system. CMS surveys retail pharmacies and
+# publishes, weekly, what they actually pay per unit for each NDC.
+#
+# What it is not, and the distinction has to survive all the way to the
+# screen: NADAC is an ACQUISITION cost, not a retail price. A pharmacy's cash
+# price is this plus a dispensing fee plus margin, and it varies by store,
+# by insurer and by discount card. Presenting NADAC as "the price at this
+# pharmacy" would be a different false claim from the one we just removed,
+# wearing a citation. Every field below carries the unit and the week so the
+# label can say exactly what the number is.
+
+
+@dataclass(frozen=True)
+class AcquisitionCost:
+    ndc: str                  # as published, 11-digit packaged
+    description: str
+    per_unit: float
+    pricing_unit: str         # EA, ML or GM -- a price without it is meaningless
+    effective_date: str       # as published
+    is_generic: bool
+    is_otc: bool
+
+
+def _nadac_key(header: str) -> str:
+    """Normalise a header cell so the parser survives CMS's spelling.
+
+    The weekly file has shipped its headers as "NDC Description" and as
+    "ndc_description" at different times, and the column order moves. Matching
+    on a normalised key rather than a position means a reformat shows up as a
+    missing column with a clear error, instead of prices silently landing in
+    the wrong field.
+    """
+    return re.sub(r"[^a-z0-9]+", "_", header.strip().lower()).strip("_")
+
+
+_NADAC_COLUMNS = {
+    "ndc": ("ndc",),
+    "description": ("ndc_description", "description"),
+    "per_unit": ("nadac_per_unit", "nadac_per_unit_cost"),
+    "pricing_unit": ("pricing_unit",),
+    "effective_date": ("effective_date",),
+    "classification": ("classification_for_rate_setting", "classification"),
+    "otc": ("otc", "otc_indicator"),
+}
+
+
+def parse_acquisition_costs(rows: list[dict[str, str]]) -> list[AcquisitionCost]:
+    """Parse already-read CSV rows. Fetching is separate, as everywhere here.
+
+    Rows that cannot be read are skipped rather than defaulted: a price is the
+    one field in this file worth having, and a zero standing in for an
+    unparseable one is worse than the drug having no price at all.
+    """
+    if not rows:
+        return []
+
+    available = {_nadac_key(h): h for h in rows[0]}
+    resolved: dict[str, str] = {}
+    for field, candidates in _NADAC_COLUMNS.items():
+        match = next((available[c] for c in candidates if c in available), None)
+        if match is None and field in ("ndc", "per_unit", "pricing_unit"):
+            raise ValueError(
+                f"The NADAC file has no column for {field}. "
+                f"Columns found: {', '.join(sorted(available))}"
+            )
+        if match is not None:
+            resolved[field] = match
+
+    costs: list[AcquisitionCost] = []
+    for row in rows:
+        raw_price = (row.get(resolved["per_unit"]) or "").strip()
+        try:
+            per_unit = float(raw_price)
+        except ValueError:
+            continue
+        if per_unit <= 0:
+            continue
+
+        ndc = (row.get(resolved["ndc"]) or "").strip()
+        if not ndc:
+            continue
+
+        classification = (row.get(resolved.get("classification", "")) or "").strip().upper()
+        otc = (row.get(resolved.get("otc", "")) or "").strip().upper()
+
+        costs.append(
+            AcquisitionCost(
+                ndc=ndc,
+                description=(row.get(resolved.get("description", "")) or "").strip(),
+                per_unit=per_unit,
+                pricing_unit=(row.get(resolved["pricing_unit"]) or "").strip().upper(),
+                effective_date=(row.get(resolved.get("effective_date", "")) or "").strip(),
+                # "G" is generic; brand is "B", "B-ANDA" or "B-BIO".
+                is_generic=classification.startswith("G"),
+                is_otc=otc.startswith("Y"),
+            )
+        )
+    return costs
+
+
+def costs_by_product(costs: list[AcquisitionCost]) -> dict[str, AcquisitionCost]:
+    """Index by labeler+product so NADAC's packaged NDCs meet openFDA's.
+
+    NADAC publishes a row per package (5-4-2); openFDA's product_ndc is 5-4.
+    Several package sizes of the same product share a per-unit cost that is
+    usually identical and occasionally differs by a cent, so the first row
+    wins and the rest are ignored rather than averaged: an average of two
+    published prices is a third number nobody published.
+    """
+    from app.services.ndc import normalize_ndc
+
+    indexed: dict[str, AcquisitionCost] = {}
+    for cost in costs:
+        key = normalize_ndc(cost.ndc)
+        if key and key not in indexed:
+            indexed[key] = cost
+    return indexed

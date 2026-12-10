@@ -133,6 +133,14 @@ class Drug(SQLModel, table=True):
     # duplicate-therapy checks read this; without it both would be a
     # hand-maintained list of drug names that silently goes stale.
     pharm_classes: str = ""
+    # CMS NADAC: the national average of what pharmacies PAY per unit. The one
+    # real price in this system, and not a retail price -- a cash price is this
+    # plus a dispensing fee plus margin, and varies by store and by insurer.
+    # The unit (EA/ML/GM) and the week are stored beside it because a price
+    # without them cannot be labelled honestly on a screen.
+    nadac_per_unit: float | None = None
+    nadac_pricing_unit: str = ""
+    nadac_effective: str = ""      # as published, e.g. "02/11/2026"
     unit_cost: float = 0.0
     unit_price: float = 0.0
     supplier_id: int | None = Field(default=None, foreign_key="supplier.id")
