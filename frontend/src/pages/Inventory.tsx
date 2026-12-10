@@ -63,8 +63,14 @@ export default function Inventory() {
                 <td className="mono">{row.ndc_code}</td>
                 <td className="num">{row.on_hand.toLocaleString()}</td>
                 <td className="num">{row.lots}</td>
-                <td className={expiryTone(row.earliest_expiry) ? `tag ${expiryTone(row.earliest_expiry)}` : ""}>
-                  {row.earliest_expiry ?? "—"}
+                {/* The tone goes on a span, not on the cell. A .tag is an
+                    inline-block with a border, and a table cell is neither;
+                    applied to the <td> it drew a pill that overflowed the
+                    row rather than sitting inside it. */}
+                <td>
+                  <span className={`when ${expiryTone(row.earliest_expiry)}`.trim()}>
+                    {row.earliest_expiry ?? "—"}
+                  </span>
                 </td>
                 <td className="num">${row.unit_price.toFixed(2)}</td>
               </tr>

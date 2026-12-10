@@ -66,7 +66,14 @@ h3 {
 p { margin: 0 0 calc(var(--space) * 1.5); max-width: 66ch; }
 
 .muted { color: var(--muted); }
-.mono { font-family: var(--mono); font-size: 0.92em; }
+/* Codes never wrap. An NDC broken across two lines as "76282-" / "679" reads
+   as two numbers, and a lot number broken anywhere is unusable for the thing
+   lot numbers are for, which is matching a recall notice against a shelf. */
+.mono {
+  font-family: var(--mono);
+  font-size: 0.92em;
+  white-space: nowrap;
+}
 
 /* ---------- shell ---------- */
 
@@ -295,6 +302,29 @@ table {
   overflow: hidden;
 }
 th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--rule); }
+/* Dates and quantities are single values; wrapping them invents a line break
+   inside a fact. Only the first column, which holds names, is allowed to run
+   to two lines. */
+td.num, td .tag, td time, td .when { white-space: nowrap; }
+
+/* A date is one value. Broken across two lines it reads as two, and an
+   expiry date is the field a pharmacist scans a column of. Toned only when
+   the date is close enough to act on -- an untoned date is just a date. */
+.when { display: inline-block; }
+.when.caution,
+.when.critical {
+  border-radius: var(--radius-pill);
+  padding: 2px 9px;
+  font-weight: 600;
+}
+.when.caution {
+  background: color-mix(in srgb, var(--caution) 15%, transparent);
+  color: var(--caution);
+}
+.when.critical {
+  background: color-mix(in srgb, var(--critical) 13%, transparent);
+  color: var(--critical);
+}
 tbody tr:last-child td { border-bottom: 0; }
 th {
   font-weight: 600;
