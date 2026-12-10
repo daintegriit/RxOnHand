@@ -229,9 +229,16 @@ export const publicApi = {
     if (!response.ok) throw new Error("Search is unavailable right now.");
     return (await response.json()) as PublicDrug[];
   },
-  async availability(drugId: number, lat: number, lon: number, radius = 50) {
+  async availability(
+    drugId: number,
+    lat: number,
+    lon: number,
+    radius = 50,
+    dataMode: DataMode = "rxpulse",
+  ) {
     const response = await fetch(
-      `/api/public/availability?drug_id=${drugId}&latitude=${lat}&longitude=${lon}&radius_miles=${radius}`,
+      `/api/public/availability?drug_id=${drugId}&latitude=${lat}&longitude=${lon}` +
+        `&radius_miles=${radius}&data_mode=${dataMode}`,
     );
     if (response.status === 429) throw new Error("Too many lookups. Wait a minute and try again.");
     if (!response.ok) throw new Error("We couldn't check availability just now.");
@@ -249,22 +256,46 @@ export type PublicDrug = {
   prescription_required: boolean;
   controlled: boolean;
 };
+/** Which half of the demonstration is on screen.
+ *
+ *  "rxpulse" is an invented chain with invented stock and prices — it names no
+ *  real business, so it can show the whole product. "real" is the public data
+ *  that actually exists: real pharmacy names, addresses and phones, and the CMS
+ *  acquisition cost. It has no availability and no opening hours, because
+ *  nobody publishes the first and NPPES doesn't carry the second.
+ */
+export type DataMode = "rxpulse" | "real";
+
 export type StoreAvailability = {
   store_id: number;
   name: string;
   address: string;
   phone: string | null;
-  hours: string;
+  /** null in real mode: the seeded hours are the same invented string on every
+   *  store, which is a fabricated fact once the card carries a real name. */
+  hours: string | null;
   distance_miles: number;
-  price: number;
-  availability: "in_stock" | "limited" | "out_of_stock" | "call_store";
+  /** Absent in real mode. The per-store price is simulated. */
+  price?: number;
+  price_basis?: string;
+  availability: "in_stock" | "limited" | "out_of_stock" | "call_store" | "unpublished";
   availability_note?: string;
+};
+export type AcquisitionCost = {
+  per_unit: number;
+  pricing_unit: string;
+  effective: string;
+  basis: string;
+  source: string;
 };
 export type AvailabilityResponse = {
   drug: PublicDrug;
   as_of: string;
+  data_mode: DataMode;
   searched_radius_miles: number;
   nearest_in_stock: StoreAvailability | null;
+  /** Real mode only, and null when CMS publishes no cost for this NDC. */
+  acquisition_cost: AcquisitionCost | null;
   stores: StoreAvailability[];
   disclaimer: string;
 };

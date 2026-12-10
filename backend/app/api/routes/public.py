@@ -29,6 +29,71 @@ router = APIRouter(prefix="/api/public", tags=["public"])
 TYPICAL_FILL_UNITS = 30
 MAX_RADIUS_MILES = 250.0
 
+# Which half of the demonstration a caller is looking at.
+#
+#   rxpulse — an invented chain with invented stock and invented prices. Names
+#             no real business, so it can show the whole product: availability
+#             by branch, cash price per unit, nearest branch holding it.
+#   real    — the public data that actually exists. Real pharmacy names from
+#             NPPES, real addresses and phone numbers, and the CMS NADAC
+#             acquisition cost. No availability, because no pharmacy publishes
+#             its stock; no opening hours, because NPPES does not carry them.
+#
+# The split is not cosmetic and the two modes are not the same page in
+# different clothes. Real mode drops every field this system invented, which
+# is the point: once a card carries a real pharmacy's name, "in stock" and
+# "$1.09 per unit" stop being demo data and become statements about that
+# business that nothing supports. What is left is still useful -- it is what
+# a pharmacy locator shows -- and all of it is true.
+DATA_MODES = ("rxpulse", "real")
+
+
+def resolve_mode(data_mode: str) -> str:
+    """Anything unrecognised falls back to the invented chain.
+
+    Defaulting the other way would mean a typo in a query string silently
+    promotes invented numbers onto real pharmacy names.
+    """
+    return data_mode if data_mode in DATA_MODES else "rxpulse"
+
+
+def store_identity(store: Store, mode: str) -> dict:
+    """Name, address and contact, with only what that mode can stand behind."""
+    identity = {
+        "store_id": store.id,
+        "address": f"{store.street}, {store.city}, {store.state} {store.postal_code}",
+        "phone": store.phone,
+    }
+    if mode == "real":
+        # source_name is the operator as NPPES has it. Until now it was held
+        # purely as provenance and never rendered.
+        identity["name"] = store.source_name or store.name
+        # hours_note is a seeded default, the same string on every store. It
+        # is harmless above an invented chain and a fabricated fact about a
+        # named business, so it does not cross over.
+        identity["hours"] = None
+    else:
+        identity["name"] = store.name
+        identity["hours"] = store.hours_note
+    return identity
+
+
+def acquisition_price(drug: Drug) -> dict | None:
+    """The NADAC figure, labelled as what it is or not shown at all."""
+    if drug.nadac_per_unit is None:
+        return None
+    return {
+        "per_unit": round(drug.nadac_per_unit, 4),
+        "pricing_unit": drug.nadac_pricing_unit or "EA",
+        "effective": drug.nadac_effective,
+        "basis": (
+            "National average of what pharmacies pay per unit (CMS NADAC). "
+            "Not a retail price: what you are charged includes a dispensing "
+            "fee and varies by pharmacy and insurer."
+        ),
+        "source": "CMS National Average Drug Acquisition Cost",
+    }
+
 # Shared across workers when REDIS_URL is set, per-process otherwise.
 # See services/ratelimit.py for why the caller's identity is not just
 # request.client.host once there is a load balancer in front.
@@ -100,10 +165,15 @@ def availability(
     longitude: float = Query(ge=-180, le=180),
     radius_miles: float = Query(default=50.0, gt=0, le=MAX_RADIUS_MILES),
     limit: int = Query(default=10, le=25),
+    data_mode: str = Query(default="rxpulse", description="rxpulse | real"),
     session: Session = Depends(get_session),
     _: None = Depends(rate_limit),
 ):
-    """Which nearby pharmacies have this, roughly how much, and what it costs."""
+    """Which nearby pharmacies have this, roughly how much, and what it costs.
+
+    In real mode the first half of that sentence goes away. See DATA_MODES.
+    """
+    mode = resolve_mode(data_mode)
     drug = session.get(Drug, drug_id)
     if drug is None or not drug.is_active:
         raise HTTPException(status_code=404, detail="We don't carry that item.")
@@ -125,24 +195,31 @@ def availability(
         distance = haversine_miles(latitude, longitude, store.latitude, store.longitude)
         if distance > radius_miles:
             continue
-        units = stock_by_store.get(store.id, 0)
-        entry = {
-            "store_id": store.id,
-            "name": store.name,
-            "address": f"{store.street}, {store.city}, {store.state} {store.postal_code}",
-            "phone": store.phone,
-            "hours": store.hours_note,
-            "distance_miles": round(distance, 1),
-            "price": round(inventory.price_for(session, drug_id, store.id), 2),
-            "price_basis": "cash price per unit before insurance",
-        }
-        if controlled:
-            entry["availability"] = "call_store"
+        entry = store_identity(store, mode)
+        entry["distance_miles"] = round(distance, 1)
+
+        if mode == "real":
+            # Said plainly rather than left blank. A card that lists a real
+            # pharmacy and has a gap where availability goes invites the
+            # reader to fill it in themselves.
+            entry["availability"] = "unpublished"
             entry["availability_note"] = (
-                "Stock for controlled medications isn't published. Call the pharmacy to check."
+                "No pharmacy publishes live stock. Call to check before you go."
             )
         else:
-            entry["availability"] = availability_bucket(units)
+            # The invented chain: a per-store price either way, and stock
+            # unless the drug is controlled.
+            entry["price"] = round(inventory.price_for(session, drug_id, store.id), 2)
+            entry["price_basis"] = "cash price per unit before insurance"
+            if controlled:
+                entry["availability"] = "call_store"
+                entry["availability_note"] = (
+                    "Stock for controlled medications isn't published. "
+                    "Call the pharmacy to check."
+                )
+            else:
+                entry["availability"] = availability_bucket(stock_by_store.get(store.id, 0))
+
         results.append(entry)
 
     results.sort(key=lambda r: r["distance_miles"])
@@ -160,12 +237,20 @@ def availability(
             "controlled": controlled,
         },
         "as_of": datetime.now(UTC).isoformat(),
+        "data_mode": mode,
         "searched_radius_miles": radius_miles,
+        # Nothing is "nearest in stock" when stock is not published, and a
+        # null here is what tells the page not to draw that line.
         "nearest_in_stock": in_stock_nearby[0] if in_stock_nearby else None,
+        "acquisition_cost": acquisition_price(drug) if mode == "real" else None,
         "stores": results[:limit],
         "disclaimer": (
-            "Stock changes through the day. Call ahead to have an item held, and bring a valid "
-            "prescription for prescription-only items."
+            "No pharmacy publishes live stock, so this cannot tell you whether an item is "
+            "on the shelf. Call before you go, and bring a valid prescription for "
+            "prescription-only items."
+            if mode == "real"
+            else "Stock changes through the day. Call ahead to have an item held, and bring a "
+            "valid prescription for prescription-only items."
         ),
     }
 
@@ -175,25 +260,20 @@ def nearby_stores(
     latitude: float = Query(ge=-90, le=90),
     longitude: float = Query(ge=-180, le=180),
     radius_miles: float = Query(default=75.0, gt=0, le=MAX_RADIUS_MILES),
+    data_mode: str = Query(default="rxpulse", description="rxpulse | real"),
     session: Session = Depends(get_session),
     _: None = Depends(rate_limit),
 ):
+    mode = resolve_mode(data_mode)
     stores = session.exec(select(Store).where(Store.is_active == True)).all()  # noqa: E712
     out = []
     for store in stores:
         distance = haversine_miles(latitude, longitude, store.latitude, store.longitude)
         if distance <= radius_miles:
-            out.append(
-                {
-                    "store_id": store.id,
-                    "name": store.name,
-                    "address": f"{store.street}, {store.city}, {store.state} {store.postal_code}",
-                    "phone": store.phone,
-                    "hours": store.hours_note,
-                    "latitude": store.latitude,
-                    "longitude": store.longitude,
-                    "distance_miles": round(distance, 1),
-                }
-            )
+            entry = store_identity(store, mode)
+            entry["latitude"] = store.latitude
+            entry["longitude"] = store.longitude
+            entry["distance_miles"] = round(distance, 1)
+            out.append(entry)
     out.sort(key=lambda s: s["distance_miles"])
-    return {"as_of": date.today().isoformat(), "stores": out}
+    return {"as_of": date.today().isoformat(), "data_mode": mode, "stores": out}

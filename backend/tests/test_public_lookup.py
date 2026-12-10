@@ -76,3 +76,99 @@ def test_two_strengths_of_one_generic_both_return(session):
 
     found = catalog_matches(session, "zestril")
     assert [d.strength for d in found] == ["10 mg", "20 mg"]
+
+
+# --- the data mode split --------------------------------------------------
+#
+# These are the rules that stop a real pharmacy's name appearing above a
+# number this system invented. Every one of them is a line somebody could
+# delete in a refactor without the page looking any different in demo mode.
+
+
+def _store(**overrides):
+    from app.models import Store
+
+    fields = {
+        "name": "RxPulse Ozone Park",
+        "source_name": "101 Rx Pharmacy Inc",
+        "street": "9718 101ST Ave",
+        "city": "Ozone Park",
+        "state": "NY",
+        "postal_code": "11416",
+        "latitude": 40.6848,
+        "longitude": -73.8440,
+        "phone": "917-300-7579",
+    }
+    fields.update(overrides)
+    return Store(**fields)
+
+
+def test_rxpulse_mode_shows_the_invented_chain_name():
+    from app.api.routes.public import store_identity
+
+    identity = store_identity(_store(), "rxpulse")
+    assert identity["name"] == "RxPulse Ozone Park"
+
+
+def test_real_mode_shows_the_operator_nppes_records():
+    from app.api.routes.public import store_identity
+
+    identity = store_identity(_store(), "real")
+    assert identity["name"] == "101 Rx Pharmacy Inc"
+
+
+def test_real_mode_drops_the_seeded_opening_hours():
+    """hours_note is a default string, identical on every store.
+
+    Harmless above an invented chain. Above a named business it is a
+    fabricated fact about when that business is open, and someone could drive
+    there on it.
+    """
+    from app.api.routes.public import store_identity
+
+    assert store_identity(_store(), "rxpulse")["hours"]
+    assert store_identity(_store(), "real")["hours"] is None
+
+
+def test_real_mode_falls_back_to_the_chain_name_when_there_is_no_operator():
+    """A seeded store with no NPPES provenance has no real name to show."""
+    from app.api.routes.public import store_identity
+
+    identity = store_identity(_store(source_name=None), "real")
+    assert identity["name"] == "RxPulse Ozone Park"
+
+
+def test_an_unrecognised_mode_falls_back_to_the_invented_chain():
+    """Defaulting the other way would let a typo in a query string promote
+    invented stock and prices onto real pharmacy names."""
+    from app.api.routes.public import resolve_mode
+
+    assert resolve_mode("real") == "real"
+    assert resolve_mode("rxpulse") == "rxpulse"
+    for junk in ("REAL", "", "true", "1", "rea", "production"):
+        assert resolve_mode(junk) == "rxpulse", junk
+
+
+def test_a_drug_cms_does_not_price_shows_no_price_rather_than_zero():
+    from app.api.routes.public import acquisition_price
+    from app.models import Drug
+
+    unpriced = Drug(ndc_code="1", name="X", generic_name="x", form="tablet", strength="1 mg")
+    assert acquisition_price(unpriced) is None
+
+
+def test_the_acquisition_price_carries_its_unit_week_and_what_it_is_not():
+    """A bare number here would read as the price at that counter."""
+    from app.api.routes.public import acquisition_price
+    from app.models import Drug
+
+    priced = Drug(
+        ndc_code="1", name="X", generic_name="x", form="tablet", strength="1 mg",
+        nadac_per_unit=0.31247, nadac_pricing_unit="EA", nadac_effective="02/11/2026",
+    )
+    price = acquisition_price(priced)
+    assert price["per_unit"] == 0.3125
+    assert price["pricing_unit"] == "EA"
+    assert price["effective"] == "02/11/2026"
+    assert "Not a retail price" in price["basis"]
+    assert "NADAC" in price["source"]

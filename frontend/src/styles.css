@@ -525,3 +525,41 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 }
 .query-card h4 .tag { margin-left: 6px; vertical-align: middle; }
 .query-card button { margin-top: auto; }
+
+/* ---------- data mode ---------- */
+
+/* Not styled like the theme swatches on purpose. A theme is a preference;
+   this changes which facts are on the page, so it reads as a control. */
+.mode-picker {
+  display: inline-flex;
+  border: 1px solid var(--rule-strong);
+  border-radius: 100px;
+  overflow: hidden;
+}
+.mode-picker button {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  padding: 4px 11px;
+  cursor: pointer;
+}
+.mode-picker button.active {
+  background: var(--brand);
+  color: #fff;
+}
+
+.cost-line { margin: 10px 0 0; line-height: 1.55; }
+.cost-line .muted { font-size: 13px; }
+
+.call-link {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--brand);
+}
+
+/* "Not published" is deliberately quiet. It is the absence of a claim, and
+   styling it like the green "In stock" badge would make it look like one. */
+.avail.unpublished { color: var(--muted); }

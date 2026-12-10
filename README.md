@@ -179,6 +179,34 @@ cross-store rollups are separate, explicit calls.
 The rate limiter in `public.py` is per-process and correct for one worker. Move it to
 Redis or the edge before this faces the internet.
 
+## The two data modes
+
+The customer lookup has a switch, and it is not a theme — the two modes show different
+facts.
+
+**RxPulse demo** (default) is an invented chain: invented stock, invented per-store
+prices, seeded opening hours. It names no real business, so it can show the whole
+product — availability by branch, cash price per unit, nearest branch holding it.
+
+**Real data** is what public sources actually provide. Pharmacy names, addresses and
+phone numbers come from the federal NPPES registry; the price is the CMS National
+Average Drug Acquisition Cost. It shows no availability and no opening hours, because
+no pharmacy publishes live stock and NPPES does not carry hours.
+
+The gap between the two modes is the honest answer to "why not just use real
+pharmacies": every feature RxPulse mode has and real mode doesn't is one that needs
+data no public source provides. GoodRx is the proof — it has real prices for tens of
+thousands of pharmacies and shows no stock at all, because it can't get that either.
+
+Two rules hold the split up, and `test_public_lookup.py` pins both:
+
+- An unrecognised mode falls back to the demo chain. Defaulting the other way would let
+  a typo in a query string promote invented stock onto a real pharmacy's name.
+- NADAC is an **acquisition** cost — what pharmacies pay, not what they charge — and the
+  pricing unit and effective week travel with the number so the label can say so. A bare
+  figure beside a pharmacy's name reads as that pharmacy's price, which would be a new
+  false claim wearing a citation.
+
 ## Honest limits
 
 - `SQLModel.create_all` builds the schema. Bring in Alembic before anyone else has data.

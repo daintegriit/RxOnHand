@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import { publicApi, type AvailabilityResponse, type PublicDrug } from "../api";
+import DataModePicker, { useDataMode } from "../components/DataModePicker";
 import ThemePicker from "../components/ThemePicker";
 
 const AVAILABILITY_TEXT: Record<string, string> = {
@@ -9,6 +10,7 @@ const AVAILABILITY_TEXT: Record<string, string> = {
   limited: "Limited stock",
   out_of_stock: "Not in stock",
   call_store: "Call to check",
+  unpublished: "Not published",
 };
 
 export default function FindPharmacy() {
@@ -18,6 +20,7 @@ export default function FindPharmacy() {
   const [status, setStatus] = useState<string | null>(null);
   const [coords, setCoords] = useState<{ lat: number; lon: number } | null>(null);
   const [lastDrug, setLastDrug] = useState<PublicDrug | null>(null);
+  const [dataMode, setDataMode] = useDataMode();
 
   async function search() {
     setResult(null);
@@ -55,7 +58,9 @@ export default function FindPharmacy() {
     setLastDrug(drug);
     try {
       const where = await locate();
-      const availability = await publicApi.availability(drug.drug_id, where.lat, where.lon, radius);
+      const availability = await publicApi.availability(
+        drug.drug_id, where.lat, where.lon, radius, dataMode,
+      );
       setResult(availability);
       setMatches([]);
       setStatus(null);
@@ -69,6 +74,16 @@ export default function FindPharmacy() {
       <div className="finder-head">
         <div className="wordmark">Rx<span>Pulse</span></div>
         <div className="row" style={{ gap: 16 }}>
+          <DataModePicker
+            mode={dataMode}
+            onChange={(next) => {
+              setDataMode(next);
+              // The result on screen was built under the old mode. Clearing it
+              // is the point: leaving it up with the new label above it is
+              // exactly the mislabelling this control exists to prevent.
+              setResult(null);
+            }}
+          />
           <ThemePicker compact />
           <Link to="/staff/login" className="muted" style={{ fontSize: 14 }}>Staff sign in</Link>
         </div>
@@ -76,7 +91,14 @@ export default function FindPharmacy() {
 
       <h1>Find a medication near you</h1>
       <p className="lede">
-        See which of our pharmacies has it today and what it costs, before you drive over.
+        {dataMode === "real" ? (
+          <>
+            Real pharmacies from the federal registry, with what the drug costs pharmacies
+            nationally. Availability isn&rsquo;t shown, because nobody publishes it.
+          </>
+        ) : (
+          <>See which of our pharmacies has it today and what it costs, before you drive over.</>
+        )}
       </p>
 
       <div className="search">
@@ -126,7 +148,32 @@ export default function FindPharmacy() {
               </div>
             )}
           </div>
-          {result.drug.controlled ? (
+          {result.data_mode === "real" ? (
+            <>
+              <div className="notice" style={{ marginTop: 12 }}>
+                These are real pharmacies, from the federal NPPES registry. No pharmacy
+                publishes live stock, so this cannot tell you whether they have it — call
+                before you go.
+              </div>
+              {result.acquisition_cost ? (
+                <p className="cost-line">
+                  Pharmacies pay an average of{" "}
+                  <strong>
+                    ${result.acquisition_cost.per_unit.toFixed(4)} per{" "}
+                    {result.acquisition_cost.pricing_unit}
+                  </strong>{" "}
+                  for this. <span className="muted">{result.acquisition_cost.basis}</span>{" "}
+                  <span className="muted">
+                    {result.acquisition_cost.source}, week of {result.acquisition_cost.effective}.
+                  </span>
+                </p>
+              ) : (
+                <p className="muted">
+                  CMS publishes no acquisition cost for this product, so no price is shown.
+                </p>
+              )}
+            </>
+          ) : result.drug.controlled ? (
             <div className="notice critical" style={{ marginTop: 12 }}>
               We don't publish stock levels for controlled medications. Call a branch below and the
               pharmacist can check for you.
@@ -157,7 +204,8 @@ export default function FindPharmacy() {
                   <h3>{store.name}</h3>
                   <div className="addr">{store.address}</div>
                   <div className="dist">
-                    {store.distance_miles} mi away · {store.hours}
+                    {store.distance_miles} mi away
+                    {store.hours && ` · ${store.hours}`}
                     {store.phone && ` · ${store.phone}`}
                   </div>
                 </div>
@@ -165,8 +213,21 @@ export default function FindPharmacy() {
                   <div className={`avail ${store.availability}`}>
                     {AVAILABILITY_TEXT[store.availability]}
                   </div>
-                  <div className="price">${store.price.toFixed(2)}</div>
-                  <div className="price-note">per unit, cash price</div>
+                  {/* No per-store price in real mode. The acquisition cost is a
+                      national figure and belongs above the list, not on a card
+                      where it would read as this pharmacy's price. */}
+                  {store.price !== undefined ? (
+                    <>
+                      <div className="price">${store.price.toFixed(2)}</div>
+                      <div className="price-note">per unit, cash price</div>
+                    </>
+                  ) : (
+                    store.phone && (
+                      <a className="call-link" href={`tel:${store.phone}`}>
+                        Call to check
+                      </a>
+                    )
+                  )}
                 </div>
               </div>
             );
