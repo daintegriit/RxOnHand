@@ -3,8 +3,6 @@
 Adding a module means writing a class in app/ai/, not editing this file.
 """
 
-from datetime import date
-
 from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel import Session, select
 

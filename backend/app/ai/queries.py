@@ -28,7 +28,7 @@ assistant module for what that costs and why it is still right.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date, timedelta
+from datetime import timedelta
 from typing import Any, Callable
 
 from sqlmodel import Session, select

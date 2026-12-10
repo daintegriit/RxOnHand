@@ -1,7 +1,5 @@
 """Ordering routes. A suggestion is advice; an order is a commitment."""
 
-from datetime import date
-
 from fastapi import APIRouter, Depends, HTTPException
 from sqlmodel import Session, select
 

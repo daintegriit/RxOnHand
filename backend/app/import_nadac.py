@@ -25,7 +25,6 @@ import argparse
 import csv
 import io
 import sys
-from datetime import date
 
 from sqlmodel import Session, select
 
