@@ -20,6 +20,24 @@ def utcnow() -> datetime:
     return datetime.now(UTC).replace(tzinfo=None)
 
 
+def today() -> date:
+    """The current UTC date, and never the machine's local one.
+
+    Every timestamp in this schema is written by utcnow(), so a default
+    "today" has to be the UTC day or the two do not line up. date.today()
+    returns the local day, and on any machine west of UTC that is yesterday
+    for the last few hours of the evening -- five hours in New York, eight in
+    California.
+
+    The symptom is not an error. A query for everything up to the end of
+    "today" silently excludes rows written in those hours, so an evening
+    forecast is computed from a truncated series and a reorder point comes
+    out low. It was found by a test that had passed all day failing at 23:25,
+    which is the only way this kind of bug is ever found.
+    """
+    return datetime.now(UTC).date()
+
+
 class Role(StrEnum):
     PHARMACIST = "pharmacist"
     TECHNICIAN = "technician"

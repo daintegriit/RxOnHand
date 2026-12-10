@@ -28,7 +28,7 @@ from typing import Any
 from sqlmodel import Session, select
 
 from app.ai.base import AIModule, ModuleResult, ModuleStatus, register
-from app.models import Customer, DispenseEvent, Drug, Prescription
+from app.models import Customer, DispenseEvent, Drug, Prescription, today
 from app.services import allergy
 
 # Proportion of Days Covered. 0.80 is the conventional threshold across
@@ -102,7 +102,7 @@ class ClinicalChecksModule(AIModule):
     def run(self, session: Session, **kwargs: Any) -> ModuleResult:
         customer_id: int | None = kwargs.get("customer_id")
         drug_id: int | None = kwargs.get("drug_id")
-        as_of: date = kwargs.get("as_of") or date.today()
+        as_of: date = kwargs.get("as_of") or today()
 
         if customer_id is None:
             raise ValueError("customer_id is required.")

@@ -16,7 +16,7 @@ from sqlmodel import Session, select
 from app.ai.base import AIModule, ModuleResult, ModuleStatus, register
 from app.ai.forecasting import daily_demand
 from app.core.config import settings
-from app.models import AlertKind, Batch, DispenseEvent, Drug, Prescription, Severity
+from app.models import AlertKind, Batch, DispenseEvent, Drug, Prescription, Severity, today
 from app.services.alerts import upsert_alert
 
 ANOMALY_Z = 2.5
@@ -34,7 +34,7 @@ class ExpiryRiskModule(AIModule):
     requires = ["lot-level stock with expiry dates", "dispense history"]
 
     def run(self, session: Session, **kwargs: Any) -> ModuleResult:
-        as_of: date = kwargs.get("as_of") or date.today()
+        as_of: date = kwargs.get("as_of") or today()
         store_id: int | None = kwargs.get("store_id")
         window_days: int = int(kwargs.get("window_days") or settings.expiry_alert_days)
         emit_alerts: bool = bool(kwargs.get("emit_alerts", False))
@@ -147,7 +147,7 @@ class DispenseAnomalyModule(AIModule):
     requires = ["90+ days of dispense history"]
 
     def run(self, session: Session, **kwargs: Any) -> ModuleResult:
-        as_of: date = kwargs.get("as_of") or date.today()
+        as_of: date = kwargs.get("as_of") or today()
         store_id: int | None = kwargs.get("store_id")
         emit_alerts: bool = bool(kwargs.get("emit_alerts", False))
         lookback = int(kwargs.get("lookback_days") or 90)

@@ -10,7 +10,7 @@ from datetime import UTC, date, datetime
 
 from sqlmodel import Session, select
 
-from app.models import Batch, DispenseEvent, Drug, InventoryTxn, StorePrice, TxnReason
+from app.models import Batch, DispenseEvent, Drug, InventoryTxn, StorePrice, TxnReason, today
 
 
 class InsufficientStock(Exception):
@@ -34,7 +34,7 @@ def price_for(session: Session, drug_id: int, store_id: int) -> float:
 
 def on_hand(session: Session, drug_id: int, store_id: int, as_of: date | None = None) -> int:
     """Sellable units: not expired, not quarantined by a recall."""
-    as_of = as_of or date.today()
+    as_of = as_of or today()
     batches = session.exec(
         select(Batch).where(
             Batch.drug_id == drug_id,
@@ -48,7 +48,7 @@ def on_hand(session: Session, drug_id: int, store_id: int, as_of: date | None = 
 
 
 def on_hand_by_store(session: Session, drug_id: int, as_of: date | None = None) -> dict[int, int]:
-    as_of = as_of or date.today()
+    as_of = as_of or today()
     batches = session.exec(
         select(Batch).where(
             Batch.drug_id == drug_id,
@@ -65,7 +65,7 @@ def on_hand_by_store(session: Session, drug_id: int, as_of: date | None = None) 
 
 def pickable_batches(session: Session, drug_id: int, store_id: int, as_of: date | None = None) -> list[Batch]:
     """First-Expiry-First-Out: dispense the lot that dies first, skipping dead and held lots."""
-    as_of = as_of or date.today()
+    as_of = as_of or today()
     batches = session.exec(
         select(Batch)
         .where(
@@ -230,7 +230,7 @@ def return_to_stock(
 
 def write_off_expired(session: Session, store_id: int | None = None, as_of: date | None = None) -> list[dict]:
     """Zero out lots past expiry and record the loss. Run nightly."""
-    as_of = as_of or date.today()
+    as_of = as_of or today()
     statement = select(Batch).where(Batch.expiry_date < as_of, Batch.quantity_on_hand > 0)
     if store_id is not None:
         statement = statement.where(Batch.store_id == store_id)

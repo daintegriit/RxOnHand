@@ -171,4 +171,6 @@ def test_the_acquisition_price_carries_its_unit_week_and_what_it_is_not():
     assert price["pricing_unit"] == "EA"
     assert price["effective"] == "02/11/2026"
     assert "Not a retail price" in price["basis"]
+    # The acronym is in the label so a reader can go and check the figure.
     assert "NADAC" in price["source"]
+    assert "Acquisition" in price["source"]

@@ -22,7 +22,7 @@ from sqlmodel import Session, select
 
 from app.ai.base import AIModule, ModuleResult, ModuleStatus, register
 from app.core.config import settings
-from app.models import DispenseEvent, Drug
+from app.models import DispenseEvent, Drug, today
 from app.services import inventory
 
 MIN_HISTORY_DAYS = 60
@@ -37,7 +37,7 @@ def daily_demand(
     store_id=None aggregates the chain, which is the right series for a supplier
     conversation and the wrong one for a single counter's reorder point.
     """
-    end = end or date.today()
+    end = end or today()
     statement = select(DispenseEvent.dispensed_at, DispenseEvent.quantity).where(
         DispenseEvent.drug_id == drug_id,
         DispenseEvent.dispensed_at <= datetime.combine(end, datetime.max.time()),
@@ -160,7 +160,7 @@ class DemandForecastModule(AIModule):
         drug_id: int = kwargs["drug_id"]
         store_id: int = kwargs["store_id"]
         horizon: int = int(kwargs.get("horizon_days") or settings.forecast_horizon_days)
-        as_of: date = kwargs.get("as_of") or date.today()
+        as_of: date = kwargs.get("as_of") or today()
 
         drug = session.get(Drug, drug_id)
         if drug is None:

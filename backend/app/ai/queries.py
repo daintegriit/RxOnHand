@@ -42,6 +42,7 @@ from app.models import (
     Store,
     Supplier,
     User,
+    today,
 )
 from app.services import inventory
 
@@ -174,7 +175,7 @@ def _stock_for_drug(session: Session, store_id: int, *, drug_name: str, limit: i
 
 
 def _expiring_within(session: Session, store_id: int, *, days: int, limit: int) -> list[dict]:
-    cutoff = date.today() + timedelta(days=days)
+    cutoff = today() + timedelta(days=days)
     batches = session.exec(
         select(Batch)
         .where(Batch.store_id == store_id)
@@ -193,7 +194,7 @@ def _expiring_within(session: Session, store_id: int, *, days: int, limit: int) 
                 "lot_number": batch.lot_number,
                 "quantity_on_hand": batch.quantity_on_hand,
                 "expiry_date": batch.expiry_date.isoformat(),
-                "days_until_expiry": (batch.expiry_date - date.today()).days,
+                "days_until_expiry": (batch.expiry_date - today()).days,
                 "value_at_risk": round(batch.quantity_on_hand * batch.unit_cost, 2),
                 "quarantined": batch.quarantined,
             }

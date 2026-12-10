@@ -31,6 +31,7 @@ from app.models import (
     PurchaseOrder,
     PurchaseOrderLine,
     Supplier,
+    today,
 )
 from app.services import inventory
 
@@ -149,7 +150,7 @@ def submit(session: Session, order: PurchaseOrder) -> PurchaseOrder:
 
     order.status = POStatus.SUBMITTED
     order.submitted_at = _now()
-    order.expected_at = date.today() + timedelta(days=lead_time)
+    order.expected_at = today() + timedelta(days=lead_time)
     session.add(order)
     return order
 
@@ -200,7 +201,7 @@ def receive(
         expiry = receipt["expiry_date"]
         if isinstance(expiry, str):
             expiry = date.fromisoformat(expiry)
-        if expiry <= date.today():
+        if expiry <= today():
             raise PurchasingError("That lot is already expired. Don't book it in; return it.")
 
         batch = inventory.receive_stock(

@@ -7,7 +7,7 @@ from sqlmodel import Session, select
 
 from app.api.deps import get_current_user, resolve_store
 from app.core.db import get_session
-from app.models import POStatus, PurchaseOrder, User
+from app.models import POStatus, PurchaseOrder, User, today
 from app.schemas import OrderCreate, ReasonIn, ReceiveShipment
 from app.services import purchasing
 
@@ -37,7 +37,7 @@ def suggestions(
     rows = purchasing.suggestions(session, store_id)
     return {
         "store_id": store_id,
-        "as_of": date.today().isoformat(),
+        "as_of": today().isoformat(),
         "estimated_total": round(sum(r["estimated_cost"] for r in rows), 2),
         "suggestions": rows,
     }

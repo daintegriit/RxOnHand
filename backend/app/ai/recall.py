@@ -33,6 +33,7 @@ from app.models import (
     Drug,
     Recall,
     Severity,
+    today,
 )
 from app.services.alerts import upsert_alert
 from app.services.ndc import (
@@ -60,7 +61,7 @@ class OpenFDARecallSource:
     def fetch(self, since: date, limit: int = DEFAULT_FETCH_LIMIT) -> list[dict]:
         import httpx
 
-        until = date.today() + timedelta(days=1)
+        until = today() + timedelta(days=1)
         # Plain spaces, not "+TO+". openFDA's docs write the range with plus
         # signs because a plus IS the URL encoding of a space — passing one
         # through a params dict encodes it again as %2B, which arrives as a
@@ -178,7 +179,7 @@ class RecallMatchModule(AIModule):
         # Quarantining is the safe direction for a confident match, so it is
         # the default. Pass apply=False to see what would happen first.
         apply: bool = bool(kwargs.get("apply", True))
-        since: date = kwargs.get("since") or date.today() - timedelta(days=lookback)
+        since: date = kwargs.get("since") or today() - timedelta(days=lookback)
 
         records = source.fetch(since, limit)
 

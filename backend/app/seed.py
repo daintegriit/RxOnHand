@@ -24,7 +24,7 @@ from sqlmodel import Session, SQLModel, delete, select
 from app import demand
 from app.core.db import engine, ensure_schema
 from app.core.security import hash_password
-from app.models import Customer, Drug, Prescription, Role, Store, StorePrice, Supplier, User
+from app.models import Customer, Drug, Prescription, Role, Store, StorePrice, Supplier, User, today
 from app.services import fills as workflow
 from app.services import inventory
 
@@ -142,7 +142,7 @@ def seed(days: int = DAYS_OF_HISTORY) -> None:
         using_reference = bool(imported_stores and imported_drugs)
 
         wipe(session, keep_reference=using_reference)
-        today = date.today()
+        today = today()
         start = today - timedelta(days=days)
         bulk_buy_offset = int(days * BULK_BUY_FRACTION)
         collapse_offset = int(days * COLLAPSE_FRACTION)

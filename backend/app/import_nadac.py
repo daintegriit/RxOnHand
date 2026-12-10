@@ -30,7 +30,7 @@ from datetime import date
 from sqlmodel import Session, select
 
 from app.core.db import engine, ensure_schema
-from app.models import Drug
+from app.models import Drug, today
 from app.services.ndc import normalize_ndc
 from app.services.reference_data import costs_by_product, parse_acquisition_costs
 
@@ -171,7 +171,7 @@ def main() -> int:
     parser.add_argument("--file", help="A NADAC CSV already on disk.")
     parser.add_argument("--url", help="A specific weekly CSV, instead of discovering one.")
     parser.add_argument(
-        "--year", type=int, default=date.today().year,
+        "--year", type=int, default=today().year,
         help="Which year's NADAC dataset to look for. Defaults to this year.",
     )
     args = parser.parse_args()

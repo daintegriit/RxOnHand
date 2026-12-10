@@ -14,7 +14,7 @@ from app.ai.forecasting import daily_demand
 from app.api.deps import get_current_user, resolve_store
 from app.core.config import settings
 from app.core.db import get_session
-from app.models import AlertKind, Drug, Severity, User
+from app.models import AlertKind, Drug, Severity, User, today
 from app.services import inventory, purchasing
 from app.services.alerts import upsert_alert
 
@@ -71,7 +71,7 @@ def runway(
     _: User = Depends(get_current_user),
 ):
     """Every active drug ordered by how soon this store runs out. The dashboard's spine."""
-    today = date.today()
+    today = today()
     rows = []
     for drug in session.exec(select(Drug).where(Drug.is_active == True)).all():  # noqa: E712
         series = daily_demand(session, drug.id, store_id=store_id, end=today)

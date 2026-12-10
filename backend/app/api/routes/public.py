@@ -19,7 +19,7 @@ from sqlmodel import Session, select
 
 from app.core.config import settings
 from app.core.db import get_session
-from app.models import Drug, Store
+from app.models import Drug, Store, today
 from app.services import inventory
 from app.services.geo import bounding_box, haversine_miles
 from app.services.ratelimit import build_limiter, client_identity
@@ -91,7 +91,7 @@ def acquisition_price(drug: Drug) -> dict | None:
             "Not a retail price: what you are charged includes a dispensing "
             "fee and varies by pharmacy and insurer."
         ),
-        "source": "CMS National Average Drug Acquisition Cost",
+        "source": "CMS National Average Drug Acquisition Cost (NADAC)",
     }
 
 # Shared across workers when REDIS_URL is set, per-process otherwise.
@@ -276,4 +276,4 @@ def nearby_stores(
             entry["distance_miles"] = round(distance, 1)
             out.append(entry)
     out.sort(key=lambda s: s["distance_miles"])
-    return {"as_of": date.today().isoformat(), "data_mode": mode, "stores": out}
+    return {"as_of": today().isoformat(), "data_mode": mode, "stores": out}

@@ -18,7 +18,7 @@ from sqlmodel import Session, select
 from app.ai.base import AIModule, ModuleResult, ModuleStatus, register
 from app.ai.forecasting import daily_demand
 from app.core.config import settings
-from app.models import AlertKind, Drug, Severity, Store
+from app.models import AlertKind, Drug, Severity, Store, today
 from app.services import inventory
 from app.services.alerts import upsert_alert
 from app.services.geo import haversine_miles
@@ -37,7 +37,7 @@ class TransferSuggestionModule(AIModule):
     requires = ["store coordinates", "per-store dispense history"]
 
     def run(self, session: Session, **kwargs: Any) -> ModuleResult:
-        as_of: date = kwargs.get("as_of") or date.today()
+        as_of: date = kwargs.get("as_of") or today()
         emit_alerts: bool = bool(kwargs.get("emit_alerts", False))
         max_miles: float = float(kwargs.get("max_miles") or MAX_TRANSFER_MILES)
 
