@@ -313,15 +313,21 @@ button:not(.primary):disabled { opacity: 0.45; }
    softness comes from the gradient falloff itself. */
 .finder::before {
   content: "";
-  position: absolute;
-  inset: -140px -30vw auto;
-  height: 1000px;
+  /* Fixed to the viewport, not to this container.
+     The previous version widened the element with a negative horizontal inset
+     and then placed the stops at 8% and 96% OF THAT WIDER BOX -- which put
+     both of them off-screen on a wide display, so the field simply vanished.
+     Percentages inside a box you have deliberately made larger than the
+     screen do not mean what they look like they mean. */
+  position: fixed;
+  inset: 0 0 auto;
+  height: 820px;
   background:
-    radial-gradient(40vw 520px at 8% -2%, var(--brand) 0%,
-      color-mix(in srgb, var(--brand) 40%, transparent) 42%, transparent 70%),
-    radial-gradient(32vw 420px at 96% -8%, var(--accent) 0%,
-      color-mix(in srgb, var(--accent) 34%, transparent) 44%, transparent 68%);
-  opacity: 0.5;
+    radial-gradient(900px 520px at 6% 0%, var(--brand) 0%,
+      color-mix(in srgb, var(--brand) 40%, transparent) 42%, transparent 72%),
+    radial-gradient(760px 440px at 94% -6%, var(--accent) 0%,
+      color-mix(in srgb, var(--accent) 34%, transparent) 44%, transparent 70%);
+  opacity: 0.55;
   pointer-events: none;
   z-index: 0;
   /* Slow enough to read as light changing rather than as animation. */
