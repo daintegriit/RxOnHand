@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import { publicApi, type AvailabilityResponse, type PublicDrug } from "../api";
 import DataModePicker, { useDataMode } from "../components/DataModePicker";
+import NetworkPulse from "../components/NetworkPulse";
 import ThemePicker from "../components/ThemePicker";
 
 const AVAILABILITY_TEXT: Record<string, string> = {
@@ -93,6 +94,8 @@ export default function FindPharmacy() {
         </div>
       </div>
 
+      <div className="finder-hero">
+        <div>
       <h1>What do you need to pick up?</h1>
       <p className="lede">
         {dataMode === "real" ? (
@@ -129,6 +132,10 @@ export default function FindPharmacy() {
           ))}
         </div>
       )}
+
+        </div>
+        <NetworkPulse mode={dataMode} />
+      </div>
 
       {status && <div className="notice">{status}</div>}
 

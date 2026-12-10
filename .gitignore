@@ -31,3 +31,8 @@ dist/
 
 # Design reference images — kept on disk, not in the repo.
 themeideas/
+
+# Working copy of the us-atlas TopoJSON. The extracted tri-state outline
+# lives in frontend/src/components/tristate.ts; the 112K source does not
+# need to be in the repo.
+states-10m.json

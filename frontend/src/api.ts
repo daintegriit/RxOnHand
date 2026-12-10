@@ -224,6 +224,11 @@ export const api = {
 /** Unauthenticated customer lookups. Deliberately a separate object: nothing here
  *  should ever accidentally inherit a staff token or a store scope. */
 export const publicApi = {
+  async network(dataMode: DataMode = "rxpulse") {
+    const response = await fetch(`/api/public/network?data_mode=${dataMode}`);
+    if (!response.ok) throw new Error("Couldn't load the network.");
+    return (await response.json()) as NetworkShape;
+  },
   async searchDrugs(q: string) {
     const response = await fetch(`/api/public/drugs?q=${encodeURIComponent(q)}`);
     if (!response.ok) throw new Error("Search is unavailable right now.");
@@ -246,6 +251,16 @@ export const publicApi = {
   },
 };
 
+/** Coordinates only, no names: enough to draw the chain, nothing about what
+ *  any one counter holds. */
+export type NetworkShape = {
+  data_mode: DataMode;
+  pharmacies: number;
+  states: string[];
+  medications: number;
+  medications_priced: number;
+  points: { lat: number; lon: number }[];
+};
 export type PublicDrug = {
   drug_id: number;
   name: string;

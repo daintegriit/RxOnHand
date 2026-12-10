@@ -258,7 +258,16 @@ button.primary {
   font-weight: 600;
 }
 button.primary:hover { background: var(--brand); border-color: var(--brand); color: #04221f; }
-button:disabled { opacity: 0.45; cursor: not-allowed; }
+/* A disabled primary keeps its shape and colour and loses only its contrast.
+   Dropping the whole button to 45% made the hero look switched off while it
+   was simply waiting for a word to be typed. */
+button:disabled { cursor: not-allowed; }
+button.primary:disabled {
+  background: color-mix(in srgb, var(--brand-deep) 28%, var(--surface));
+  border-color: transparent;
+  color: color-mix(in srgb, #fff 80%, var(--brand-deep));
+}
+button:not(.primary):disabled { opacity: 0.45; }
 
 /* One visible focus ring for everything, in the brand colour rather than the
    browser default, and never removed. */
@@ -297,18 +306,31 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
    It is the only decorative element here and it is doing one job: giving the
    search something to sit on, so the page has a top rather than starting
    abruptly in the middle of a cream field. */
+/* The field is the page's light source, so it is saturated rather than
+   tinted. The first version mixed the palette down to about half strength and
+   then blurred it, which on a warm ground produced sage -- a colour not in
+   the palette and not in any reference. Full-strength stops, no blur, and the
+   softness comes from the gradient falloff itself. */
 .finder::before {
   content: "";
   position: absolute;
-  inset: 0 0 auto;
-  height: 460px;
+  inset: -140px -30vw auto;
+  height: 1000px;
   background:
-    radial-gradient(70ch 320px at 12% -5%,
-      color-mix(in srgb, var(--brand) 22%, transparent), transparent 70%),
-    radial-gradient(50ch 280px at 92% 4%,
-      color-mix(in srgb, var(--accent) 16%, transparent), transparent 72%);
+    radial-gradient(40vw 520px at 8% -2%, var(--brand) 0%,
+      color-mix(in srgb, var(--brand) 40%, transparent) 42%, transparent 70%),
+    radial-gradient(32vw 420px at 96% -8%, var(--accent) 0%,
+      color-mix(in srgb, var(--accent) 34%, transparent) 44%, transparent 68%);
+  opacity: 0.5;
   pointer-events: none;
   z-index: 0;
+  /* Slow enough to read as light changing rather than as animation. */
+  animation: drift 48s var(--ease) infinite alternate;
+}
+
+@keyframes drift {
+  from { transform: translate3d(0, 0, 0) scale(1); }
+  to { transform: translate3d(-3%, 2%, 0) scale(1.08); }
 }
 .finder > * { position: relative; z-index: 1; }
 
@@ -853,3 +875,182 @@ body:has(.login) {
 /* "Not published" is deliberately quiet. It is the absence of a claim, and
    styling it like the green "In stock" badge would make it look like one. */
 .avail.unpublished { color: var(--muted); }
+
+/* ---------- the network, drawn from real coordinates ---------- */
+
+/* A monitor, not a background illustration.
+ *
+ * Plotted on the warm ground the teal washed out and the trace crossed the
+ * map as a second unrelated object. On a deep-teal panel the dots carry, the
+ * trace reads as a line on an instrument, and the two stop competing: the map
+ * is where the counters are, the strip underneath is that the chain is up. */
+.network {
+  margin: 0;
+  position: relative;
+  background:
+    radial-gradient(120% 90% at 50% 0%,
+      color-mix(in srgb, var(--brand-deep) 86%, #000) 0%,
+      color-mix(in srgb, var(--brand-deep) 100%, #000) 100%);
+  border-radius: var(--radius-card);
+  padding: calc(var(--space) * 3) calc(var(--space) * 3) calc(var(--space) * 2);
+  box-shadow: var(--shadow-lift);
+  overflow: hidden;
+}
+.network svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* The flat line is the baseline a trace returns to; the live one carries the
+   beat. Drawing both means the pulse reads as a trace on an instrument rather
+   than as a decorative squiggle. */
+.pulse-flat {
+  fill: none;
+  stroke: color-mix(in srgb, #fff 16%, transparent);
+  stroke-width: 1.25;
+}
+.pulse-live {
+  fill: none;
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  /* The dash is one screen wide, so the visible segment sweeps left to right
+     and the rest of the trace is simply not drawn yet. */
+  stroke-dasharray: 560 560;
+  stroke-dashoffset: 560;
+  animation: sweep 3.4s linear infinite;
+}
+
+@keyframes sweep {
+  to { stroke-dashoffset: -560; }
+}
+
+/* Each site fades up in turn, west to east, which is the order the array
+   arrives in. One orchestrated entrance, not a hover effect on every dot. */
+.site {
+  opacity: 0;
+  transform: scale(0.4);
+  transform-origin: center;
+  transform-box: fill-box;
+  transition:
+    opacity 520ms var(--ease),
+    transform 520ms var(--ease);
+  transition-delay: calc(var(--i) * 42ms + 160ms);
+}
+.network.drawn .site { opacity: 1; transform: scale(1); }
+
+/* Water and land. Both are quiet: the map is the ground the branches stand
+   on, and a coastline competing with the dots would be a map of the coast
+   with some pharmacies on it, which is the wrong picture. */
+.sea { fill: color-mix(in srgb, #000 42%, var(--brand-deep)); }
+.land {
+  fill: color-mix(in srgb, var(--brand) 13%, var(--brand-deep));
+  stroke: color-mix(in srgb, var(--brand) 52%, transparent);
+  stroke-width: 0.9;
+  stroke-linejoin: round;
+}
+
+/* Possible transfer routes. Faint, because they are context for the dots
+   rather than the subject: what matters is where the counters are. */
+.links line {
+  stroke: color-mix(in srgb, var(--brand) 30%, transparent);
+  stroke-width: 1;
+}
+
+.site-dot { fill: #fff; }
+.site-ring {
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 1.75;
+}
+.site-halo {
+  fill: color-mix(in srgb, var(--brand) 42%, transparent);
+  animation: breathe 4.2s var(--ease) infinite;
+  animation-delay: calc(var(--i) * 110ms);
+  transform-origin: center;
+  transform-box: fill-box;
+}
+
+@keyframes breathe {
+  0%, 100% { opacity: 0.18; transform: scale(0.65); }
+  50% { opacity: 0.9; transform: scale(1.05); }
+}
+
+.network figcaption {
+  margin-top: calc(var(--space) * 2);
+  padding-top: calc(var(--space) * 2);
+  border-top: 1px solid color-mix(in srgb, #fff 14%, transparent);
+  font-size: var(--t-small);
+  color: color-mix(in srgb, #fff 66%, var(--brand-deep));
+  text-align: center;
+}
+.network figcaption strong {
+  font-family: var(--display);
+  font-variation-settings: "opsz" 18;
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: #fff;
+}
+.net-stats { display: block; }
+/* The key. A chart with lines on it owes the reader a sentence saying what a
+   line is; without one the reader invents a meaning, and theirs is usually
+   more generous than the truth. */
+.net-key {
+  display: block;
+  margin-top: 6px;
+  font-size: var(--t-micro);
+  line-height: 1.5;
+  color: color-mix(in srgb, #fff 48%, var(--brand-deep));
+  max-width: 46ch;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* The hero becomes two columns once there is room for the network beside the
+   search. Below that it stacks, and the network goes under the quick picks
+   rather than above the headline -- on a phone the search must be reachable
+   without scrolling. */
+.finder-hero {
+  display: grid;
+  gap: calc(var(--space) * 4);
+  align-items: center;
+  margin-bottom: calc(var(--space) * 6);
+  /* Fills what is left of the viewport under the header, so the page has no
+     dead ground beneath it. There is nothing to put there until someone
+     searches, and an empty half-screen of cream says the page is unfinished
+     rather than that it is waiting. */
+  min-height: min(78vh, 720px);
+  padding-bottom: calc(var(--space) * 4);
+}
+.finder:has(.result-head) .finder-hero { min-height: 0; }
+
+@media (min-width: 900px) {
+  .finder { max-width: 1100px; }
+  .finder-hero {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr);
+    gap: calc(var(--space) * 6);
+  }
+}
+
+@media (max-width: 899px) {
+  .finder-hero .network { order: 2; }
+}
+
+.network.drawn .links line {
+  stroke-dasharray: 400;
+  stroke-dashoffset: 400;
+  animation: link-in 900ms var(--ease) 240ms forwards;
+}
+
+@keyframes link-in {
+  to { stroke-dashoffset: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .finder::before { animation: none; }
+  .network.drawn .links line { animation: none; stroke-dashoffset: 0; }
+  .pulse-live { animation: none; stroke-dashoffset: 0; stroke-dasharray: none; }
+  .site-halo { animation: none; opacity: 0.4; }
+  .site { transition: none; opacity: 1; transform: none; }
+}

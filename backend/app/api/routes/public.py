@@ -150,6 +150,42 @@ def availability_bucket(units: int) -> str:
     return "out_of_stock"
 
 
+@router.get("/network")
+def network(
+    data_mode: str = Query(default="rxpulse", description="rxpulse | real"),
+    session: Session = Depends(get_session),
+    _: None = Depends(rate_limit),
+):
+    """The chain's shape: where the counters are, and how much it tracks.
+
+    Coordinates only, no names. The customer page draws these as a map behind
+    the search, so a visitor sees the real network before they type anything.
+    A pharmacy's street address is public information -- it is on the door --
+    and nothing here says what any of them holds.
+
+    Counts are of the catalogue, not of stock. How many products the chain
+    lists is a fact about the chain; how many units sit on a shelf is not.
+    """
+    mode = resolve_mode(data_mode)
+    stores = session.exec(select(Store).where(Store.is_active == True)).all()  # noqa: E712
+    if mode == "real":
+        stores = [s for s in stores if from_the_registry(s)]
+
+    drugs = session.exec(select(Drug).where(Drug.is_active == True)).all()  # noqa: E712
+    priced = [d for d in drugs if d.nadac_per_unit is not None]
+
+    return {
+        "data_mode": mode,
+        "pharmacies": len(stores),
+        "states": sorted({s.state for s in stores}),
+        "medications": len(drugs),
+        "medications_priced": len(priced),
+        "points": [
+            {"lat": round(s.latitude, 4), "lon": round(s.longitude, 4)} for s in stores
+        ],
+    }
+
+
 @router.get("/drugs")
 def search_catalog(
     q: str = Query(min_length=2, description="Brand or generic name"),
