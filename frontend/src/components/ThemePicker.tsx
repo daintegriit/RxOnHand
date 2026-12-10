@@ -15,7 +15,7 @@ export const THEMES = [
 
 export type ThemeId = (typeof THEMES)[number]["id"];
 
-const STORAGE_KEY = "rxpulse_theme";
+const STORAGE_KEY = "rxonhand_theme";
 const DEFAULT: ThemeId = "care";
 
 function isTheme(value: string | null): value is ThemeId {

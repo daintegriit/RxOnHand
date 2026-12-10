@@ -6,7 +6,7 @@ import ThemePicker from "../components/ThemePicker";
 
 export default function Login() {
   const navigate = useNavigate();
-  const [email, setEmail] = useState("pharmacist@rxpulse.local");
+  const [email, setEmail] = useState("pharmacist@rxonhand.local");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -55,7 +55,7 @@ export default function Login() {
           {busy ? "Signing in" : "Sign in"}
         </button>
         <p className="muted" style={{ fontSize: 13, margin: 0 }}>
-          Demo data: pharmacist@rxpulse.local, password pharmacy123
+          Demo data: pharmacist@rxonhand.local, password pharmacy123
         </p>
       </div>
     </div>

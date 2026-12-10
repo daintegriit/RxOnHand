@@ -23,9 +23,9 @@ DEV_JWT_SECRET = "dev-only-change-me"
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    app_name: str = "RxPulse"
+    app_name: str = "RxOnHand"
     environment: str = "development"
-    database_url: str = "sqlite:///./rxpulse.db"
+    database_url: str = "sqlite:///./rxonhand.db"
 
     # --- auth -------------------------------------------------------------
     jwt_secret: str = DEV_JWT_SECRET

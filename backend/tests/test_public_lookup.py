@@ -89,7 +89,7 @@ def _store(**overrides):
     from app.models import Store
 
     fields = {
-        "name": "RxPulse Ozone Park",
+        "name": "RxOnHand Ozone Park",
         "source_name": "101 Rx Pharmacy Inc",
         "npi": "1831328426",
         "street": "9718 101ST Ave",
@@ -104,11 +104,11 @@ def _store(**overrides):
     return Store(**fields)
 
 
-def test_rxpulse_mode_shows_the_invented_chain_name():
+def test_rxonhand_mode_shows_the_invented_chain_name():
     from app.api.routes.public import store_identity
 
-    identity = store_identity(_store(), "rxpulse")
-    assert identity["name"] == "RxPulse Ozone Park"
+    identity = store_identity(_store(), "rxonhand")
+    assert identity["name"] == "RxOnHand Ozone Park"
 
 
 def test_real_mode_shows_the_operator_nppes_records():
@@ -127,7 +127,7 @@ def test_real_mode_drops_the_seeded_opening_hours():
     """
     from app.api.routes.public import store_identity
 
-    assert store_identity(_store(), "rxpulse")["hours"]
+    assert store_identity(_store(), "rxonhand")["hours"]
     assert store_identity(_store(), "real")["hours"] is None
 
 
@@ -154,9 +154,9 @@ def test_an_unrecognised_mode_falls_back_to_the_invented_chain():
     from app.api.routes.public import resolve_mode
 
     assert resolve_mode("real") == "real"
-    assert resolve_mode("rxpulse") == "rxpulse"
+    assert resolve_mode("rxonhand") == "rxonhand"
     for junk in ("REAL", "", "true", "1", "rea", "production"):
-        assert resolve_mode(junk) == "rxpulse", junk
+        assert resolve_mode(junk) == "rxonhand", junk
 
 
 def test_a_drug_cms_does_not_price_shows_no_price_rather_than_zero():

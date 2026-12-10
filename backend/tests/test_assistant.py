@@ -78,7 +78,7 @@ class ScriptedPlanner:
 
 @pytest.fixture
 def pharmacy(session):
-    store = Store(name="RxPulse Newark", street="1 Main St", city="Newark", state="NJ",
+    store = Store(name="RxOnHand Newark", street="1 Main St", city="Newark", state="NJ",
                   postal_code="07102", latitude=40.74, longitude=-74.18)
     supplier = Supplier(name="Keystone Wholesale", lead_time_days=4, min_order_units=10)
     session.add_all([store, supplier])
@@ -115,9 +115,9 @@ def pharmacy(session):
     session.add(Fill(store_id=store.id, prescription_id=script.id, customer_id=customer.id,
                      drug_id=amox.id, quantity_requested=30, status=FillStatus.QUEUED))
 
-    tech = User(email="tech@rxpulse.local", full_name="T. Nguyen", hashed_password="x",
+    tech = User(email="tech@rxonhand.local", full_name="T. Nguyen", hashed_password="x",
                 role=Role.TECHNICIAN, store_id=store.id)
-    rph = User(email="rph@rxpulse.local", full_name="P. Adeyemi", hashed_password="x",
+    rph = User(email="rph@rxonhand.local", full_name="P. Adeyemi", hashed_password="x",
                role=Role.PHARMACIST, store_id=store.id)
     session.add_all([tech, rph])
     session.commit()

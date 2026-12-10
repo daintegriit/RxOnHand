@@ -1,4 +1,4 @@
-# Deploying RxPulse
+# Deploying RxOnHand
 
 Every command below is labelled with where it runs: **[Mac]** for your laptop,
 **[server]** for the EC2 host.
@@ -28,7 +28,7 @@ fine *because* the data is fake. Keep it that way:
 **[Mac]**
 
 ```bash
-cd ~/Coding/VScodeProjects/RXPulse
+cd ~/Coding/VScodeProjects/RXOnHand
 cp .env.docker.example .env.docker
 ```
 
@@ -97,8 +97,8 @@ and add the compose plugin.
 **[server]**
 
 ```bash
-git clone https://github.com/daintegriit/RxPULSE.git
-cd RxPULSE
+git clone https://github.com/daintegriit/RxOnHand.git
+cd RxOnHand
 cp .env.docker.example .env.docker
 ```
 
@@ -107,9 +107,9 @@ from your laptop.** Set:
 
 ```
 ENVIRONMENT=production
-DOMAIN=rxpulse.yourdomain.com
+DOMAIN=rxonhand.yourdomain.com
 ACME_EMAIL=you@yourdomain.com
-CORS_ORIGINS=https://rxpulse.yourdomain.com
+CORS_ORIGINS=https://rxonhand.yourdomain.com
 TRUSTED_PROXY_HOPS=2
 ```
 
@@ -142,9 +142,9 @@ docker compose -f docker-compose.yml -f docker-compose.prod.yml \
 **[Mac]**
 
 ```bash
-curl -s https://rxpulse.yourdomain.com/health
-curl -sI https://rxpulse.yourdomain.com | grep -i strict-transport
-curl -s "https://rxpulse.yourdomain.com/api/public/drugs?q=lipitor"
+curl -s https://rxonhand.yourdomain.com/health
+curl -sI https://rxonhand.yourdomain.com | grep -i strict-transport
+curl -s "https://rxonhand.yourdomain.com/api/public/drugs?q=lipitor"
 ```
 
 Then confirm the refusals still refuse in production, not just in tests:
@@ -163,7 +163,7 @@ Then confirm the refusals still refuse in production, not just in tests:
 **[server]**
 
 ```bash
-cd RxPULSE && git pull
+cd RxOnHand && git pull
 docker compose -f docker-compose.yml -f docker-compose.prod.yml \
   --env-file .env.docker up -d --build
 ```
@@ -183,7 +183,7 @@ regenerable from `app.seed`. If that changes:
 
 ```bash
 docker compose --env-file .env.docker exec db \
-  pg_dump -U rxpulse rxpulse | gzip > rxpulse-$(date +%F).sql.gz
+  pg_dump -U rxonhand rxonhand | gzip > rxonhand-$(date +%F).sql.gz
 ```
 
 ---

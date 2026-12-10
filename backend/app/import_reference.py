@@ -3,7 +3,7 @@
     python -m app.import_reference --states NJ NY --stores 12
 
 Store sites come from NPPES (real pharmacy addresses, geocoded by the Census
-Bureau) and operate as RxPulse branches, with the source NPI kept for
+Bureau) and operate as RxOnHand branches, with the source NPI kept for
 provenance. Drug products come from the openFDA NDC directory: real NDCs, real
 generic names, real strengths.
 
@@ -129,8 +129,8 @@ def import_stores(
                 # first made the very first store in a city read as the second.
                 nth = city_counts.get(key, 0)
                 store_name = (
-                    f"RxPulse {site.city}" if nth == 0
-                    else f"RxPulse {site.city} {chr(ord('A') + nth)}"
+                    f"RxOnHand {site.city}" if nth == 0
+                    else f"RxOnHand {site.city} {chr(ord('A') + nth)}"
                 )
                 city_counts[key] = nth + 1
                 existing_npis.add(site.npi)

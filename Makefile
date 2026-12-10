@@ -32,7 +32,7 @@ downgrade:
 # Throw the local database away and rebuild it from migrations + seed data.
 # This is for the demo dataset only; it is not an upgrade path.
 reset:
-	rm -f backend/rxpulse.db
+	rm -f backend/rxonhand.db
 	$(MAKE) migrate
 	$(MAKE) seed
 
@@ -81,7 +81,7 @@ COMPOSE = docker compose --env-file .env.docker
 up:
 	$(COMPOSE) up -d --build
 	@echo
-	@echo "RxPulse is at http://localhost:$${WEB_PORT:-8080}"
+	@echo "RxOnHand is at http://localhost:$${WEB_PORT:-8080}"
 	@echo "Logs: make logs    Stop: make down"
 
 down:
@@ -90,7 +90,7 @@ down:
 logs:
 	$(COMPOSE) logs -f
 
-# The container stack has its own Postgres, which is NOT backend/rxpulse.db.
+# The container stack has its own Postgres, which is NOT backend/rxonhand.db.
 # Nothing imported locally is in it. This fills it the same way the server
 # will be filled after the deploy.
 docker-seed:

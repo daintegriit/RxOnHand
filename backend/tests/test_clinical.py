@@ -173,7 +173,7 @@ def test_missing_days_supply_yields_no_verdict_rather_than_zero():
 
 @pytest.fixture
 def patient(session):
-    store = Store(name="RxPulse Newark", street="1 Main St", city="Newark", state="NJ",
+    store = Store(name="RxOnHand Newark", street="1 Main St", city="Newark", state="NJ",
                   postal_code="07102", latitude=40.74, longitude=-74.18)
     amox = Drug(ndc_code="0093-4155", name="Amoxicillin", generic_name="amoxicillin",
                 form="tablet", strength="875 mg", pharm_classes=PENICILLIN,

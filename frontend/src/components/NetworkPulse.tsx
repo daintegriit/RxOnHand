@@ -11,11 +11,14 @@ import { TRISTATE } from "./tristate";
  *  longitude the Census geocoder returned for its street address. Nothing here
  *  is decoration standing in for data.
  *
- *  The trace is an ECG, because the product is called RxPulse and a pulse is
- *  the one line everyone reads without being taught. It runs continuously
- *  rather than on a trigger -- a vital sign that stops is not a neutral
- *  absence -- and it stops entirely under prefers-reduced-motion, where a
- *  static trace carries the same meaning.
+ *  The trace is an ECG. It was chosen when the product was called RxPulse and
+ *  the name did half the explaining; under RxOnHand it has to stand on its
+ *  own, and it does: a pulse is the one line everyone reads without being
+ *  taught, and what it says here -- this chain is up, these numbers are
+ *  live -- is exactly what a reader needs to know before trusting a stock
+ *  figure. It runs continuously rather than on a trigger, because a vital
+ *  sign that stops is not a neutral absence, and it holds still under
+ *  prefers-reduced-motion, where a static trace carries the same meaning.
  */
 
 const W = 560;

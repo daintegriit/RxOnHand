@@ -28,8 +28,8 @@ from app.core.config import settings
 
 
 def test_an_access_token_carries_its_role():
-    claims = decode_token(create_access_token("dana@rxpulse.local", "pharmacist"), "access")
-    assert claims["sub"] == "dana@rxpulse.local"
+    claims = decode_token(create_access_token("dana@rxonhand.local", "pharmacist"), "access")
+    assert claims["sub"] == "dana@rxonhand.local"
     assert claims["role"] == "pharmacist"
     assert claims["typ"] == "access"
 
@@ -37,13 +37,13 @@ def test_an_access_token_carries_its_role():
 def test_a_refresh_token_is_not_accepted_as_an_access_token():
     """The whole reason `typ` exists. Without this check the long-lived
     credential is directly usable against every authenticated endpoint."""
-    refresh = create_refresh_token("dana@rxpulse.local")
+    refresh = create_refresh_token("dana@rxonhand.local")
     with pytest.raises(TokenError, match="access"):
         decode_token(refresh, "access")
 
 
 def test_an_access_token_is_not_accepted_as_a_refresh_token():
-    access = create_access_token("dana@rxpulse.local", "pharmacist")
+    access = create_access_token("dana@rxonhand.local", "pharmacist")
     with pytest.raises(TokenError, match="refresh"):
         decode_token(access, "refresh")
 
@@ -51,14 +51,14 @@ def test_an_access_token_is_not_accepted_as_a_refresh_token():
 def test_a_refresh_token_carries_no_role():
     """Roles must be re-read from the user row on refresh. A role baked into a
     14-day token means a demotion doesn't take effect for 14 days."""
-    claims = decode_token(create_refresh_token("dana@rxpulse.local"), "refresh")
+    claims = decode_token(create_refresh_token("dana@rxonhand.local"), "refresh")
     assert "role" not in claims
 
 
 def test_an_expired_token_is_rejected():
     expired = jwt.encode(
         {
-            "sub": "dana@rxpulse.local",
+            "sub": "dana@rxonhand.local",
             "typ": "access",
             "exp": datetime.now(UTC) - timedelta(minutes=1),
         },
@@ -71,7 +71,7 @@ def test_an_expired_token_is_rejected():
 
 def test_a_token_signed_with_another_key_is_rejected():
     forged = jwt.encode(
-        {"sub": "dana@rxpulse.local", "typ": "access", "exp": datetime.now(UTC) + timedelta(hours=1)},
+        {"sub": "dana@rxonhand.local", "typ": "access", "exp": datetime.now(UTC) + timedelta(hours=1)},
         "not-the-real-signing-key",
         algorithm="HS256",
     )
@@ -111,8 +111,8 @@ def _prod(**overrides) -> dict:
     base = {
         "environment": "production",
         "jwt_secret": "x" * 48,
-        "database_url": "postgresql+psycopg://u:p@db:5432/rxpulse",
-        "cors_origins": ["https://rxpulse.example"],
+        "database_url": "postgresql+psycopg://u:p@db:5432/rxonhand",
+        "cors_origins": ["https://rxonhand.example"],
     }
     base.update(overrides)
     return base
@@ -139,7 +139,7 @@ def test_production_refuses_a_cors_wildcard():
 
 def test_production_refuses_sqlite():
     with pytest.raises(ValueError, match="SQLite"):
-        Settings(**_prod(database_url="sqlite:///./rxpulse.db"))
+        Settings(**_prod(database_url="sqlite:///./rxonhand.db"))
 
 
 def test_development_tolerates_all_of_it():
@@ -147,7 +147,7 @@ def test_development_tolerates_all_of_it():
     relaxed = Settings(
         environment="development",
         jwt_secret=DEV_JWT_SECRET,
-        database_url="sqlite:///./rxpulse.db",
+        database_url="sqlite:///./rxonhand.db",
         cors_origins=["*"],
     )
     assert not relaxed.is_production
@@ -176,9 +176,9 @@ def test_settings_load_from_environment_the_way_a_container_supplies_them(monkey
     plain string, because that is all an env var can ever be."""
     for key, value in {
         "ENVIRONMENT": "production",
-        "DATABASE_URL": "postgresql+psycopg://u:p@db:5432/rxpulse",
+        "DATABASE_URL": "postgresql+psycopg://u:p@db:5432/rxonhand",
         "JWT_SECRET": "z" * 48,
-        "CORS_ORIGINS": "https://rxpulse.example",
+        "CORS_ORIGINS": "https://rxonhand.example",
         "REDIS_URL": "redis://redis:6379/0",
         "TRUSTED_PROXY_HOPS": "2",
         "PUBLIC_RATE_LIMIT": "60",
@@ -187,6 +187,6 @@ def test_settings_load_from_environment_the_way_a_container_supplies_them(monkey
 
     loaded = Settings()
     assert loaded.is_production
-    assert loaded.cors_origins == ["https://rxpulse.example"]
+    assert loaded.cors_origins == ["https://rxonhand.example"]
     assert loaded.trusted_proxy_hops == 2
     assert loaded.public_rate_limit == 60

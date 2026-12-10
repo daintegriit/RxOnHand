@@ -11,7 +11,7 @@ Three sources, none of which require a key:
 
 What this is and is not for:
 
-Store locations become real *sites* operating as RxPulse branches, with the
+Store locations become real *sites* operating as RxOnHand branches, with the
 source NPI recorded so the provenance is in the data. The real operator's name
 is deliberately not displayed. Every stock level and price in this system is
 simulated, and putting an invented figure under a real business's name would

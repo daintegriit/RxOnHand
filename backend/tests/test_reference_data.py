@@ -170,7 +170,7 @@ def test_a_dea_schedule_is_carried_through():
 
 
 def a_store(**kw) -> Store:
-    return Store(name=kw.get("name", "RxPulse Clifton"), street="1 A St", city="Clifton",
+    return Store(name=kw.get("name", "RxOnHand Clifton"), street="1 A St", city="Clifton",
                  state="NJ", postal_code="07011", latitude=40.85, longitude=-74.16,
                  npi=kw.get("npi", "1234567890"))
 

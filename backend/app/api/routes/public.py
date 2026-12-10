@@ -31,7 +31,7 @@ MAX_RADIUS_MILES = 250.0
 
 # Which half of the demonstration a caller is looking at.
 #
-#   rxpulse — an invented chain with invented stock and invented prices. Names
+#   rxonhand — an invented chain with invented stock and invented prices. Names
 #             no real business, so it can show the whole product: availability
 #             by branch, cash price per unit, nearest branch holding it.
 #   real    — the public data that actually exists. Real pharmacy names from
@@ -45,7 +45,7 @@ MAX_RADIUS_MILES = 250.0
 # "$1.09 per unit" stop being demo data and become statements about that
 # business that nothing supports. What is left is still useful -- it is what
 # a pharmacy locator shows -- and all of it is true.
-DATA_MODES = ("rxpulse", "real")
+DATA_MODES = ("rxonhand", "real")
 
 
 def resolve_mode(data_mode: str) -> str:
@@ -54,7 +54,7 @@ def resolve_mode(data_mode: str) -> str:
     Defaulting the other way would mean a typo in a query string silently
     promotes invented numbers onto real pharmacy names.
     """
-    return data_mode if data_mode in DATA_MODES else "rxpulse"
+    return data_mode if data_mode in DATA_MODES else "rxonhand"
 
 
 def from_the_registry(store: Store) -> bool:
@@ -152,7 +152,7 @@ def availability_bucket(units: int) -> str:
 
 @router.get("/network")
 def network(
-    data_mode: str = Query(default="rxpulse", description="rxpulse | real"),
+    data_mode: str = Query(default="rxonhand", description="rxonhand | real"),
     session: Session = Depends(get_session),
     _: None = Depends(rate_limit),
 ):
@@ -216,7 +216,7 @@ def availability(
     longitude: float = Query(ge=-180, le=180),
     radius_miles: float = Query(default=50.0, gt=0, le=MAX_RADIUS_MILES),
     limit: int = Query(default=10, le=25),
-    data_mode: str = Query(default="rxpulse", description="rxpulse | real"),
+    data_mode: str = Query(default="rxonhand", description="rxonhand | real"),
     session: Session = Depends(get_session),
     _: None = Depends(rate_limit),
 ):
@@ -320,7 +320,7 @@ def nearby_stores(
     latitude: float = Query(ge=-90, le=90),
     longitude: float = Query(ge=-180, le=180),
     radius_miles: float = Query(default=75.0, gt=0, le=MAX_RADIUS_MILES),
-    data_mode: str = Query(default="rxpulse", description="rxpulse | real"),
+    data_mode: str = Query(default="rxonhand", description="rxonhand | real"),
     session: Session = Depends(get_session),
     _: None = Depends(rate_limit),
 ):

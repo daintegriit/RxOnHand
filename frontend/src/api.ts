@@ -1,13 +1,13 @@
 const BASE = "";
 
-let token: string | null = localStorage.getItem("rxpulse_token");
-let refreshToken: string | null = localStorage.getItem("rxpulse_refresh");
-let storeId: number | null = Number(localStorage.getItem("rxpulse_store")) || null;
+let token: string | null = localStorage.getItem("rxonhand_token");
+let refreshToken: string | null = localStorage.getItem("rxonhand_refresh");
+let storeId: number | null = Number(localStorage.getItem("rxonhand_store")) || null;
 
 export function setStore(id: number | null) {
   storeId = id;
-  if (id) localStorage.setItem("rxpulse_store", String(id));
-  else localStorage.removeItem("rxpulse_store");
+  if (id) localStorage.setItem("rxonhand_store", String(id));
+  else localStorage.removeItem("rxonhand_store");
 }
 
 export function getStore() {
@@ -22,14 +22,14 @@ function scoped(path: string) {
 
 export function setToken(value: string | null) {
   token = value;
-  if (value) localStorage.setItem("rxpulse_token", value);
-  else localStorage.removeItem("rxpulse_token");
+  if (value) localStorage.setItem("rxonhand_token", value);
+  else localStorage.removeItem("rxonhand_token");
 }
 
 function setRefreshToken(value: string | null) {
   refreshToken = value;
-  if (value) localStorage.setItem("rxpulse_refresh", value);
-  else localStorage.removeItem("rxpulse_refresh");
+  if (value) localStorage.setItem("rxonhand_refresh", value);
+  else localStorage.removeItem("rxonhand_refresh");
 }
 
 export function signOut() {
@@ -224,7 +224,7 @@ export const api = {
 /** Unauthenticated customer lookups. Deliberately a separate object: nothing here
  *  should ever accidentally inherit a staff token or a store scope. */
 export const publicApi = {
-  async network(dataMode: DataMode = "rxpulse") {
+  async network(dataMode: DataMode = "rxonhand") {
     const response = await fetch(`/api/public/network?data_mode=${dataMode}`);
     if (!response.ok) throw new Error("Couldn't load the network.");
     return (await response.json()) as NetworkShape;
@@ -239,7 +239,7 @@ export const publicApi = {
     lat: number,
     lon: number,
     radius = 50,
-    dataMode: DataMode = "rxpulse",
+    dataMode: DataMode = "rxonhand",
   ) {
     const response = await fetch(
       `/api/public/availability?drug_id=${drugId}&latitude=${lat}&longitude=${lon}` +
@@ -273,13 +273,13 @@ export type PublicDrug = {
 };
 /** Which half of the demonstration is on screen.
  *
- *  "rxpulse" is an invented chain with invented stock and prices — it names no
+ *  "rxonhand" is an invented chain with invented stock and prices — it names no
  *  real business, so it can show the whole product. "real" is the public data
  *  that actually exists: real pharmacy names, addresses and phones, and the CMS
  *  acquisition cost. It has no availability and no opening hours, because
  *  nobody publishes the first and NPPES doesn't carry the second.
  */
-export type DataMode = "rxpulse" | "real";
+export type DataMode = "rxonhand" | "real";
 
 export type StoreAvailability = {
   store_id: number;

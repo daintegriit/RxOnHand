@@ -43,18 +43,18 @@ random.seed(20260910)
 # fits inside one county never exercises the distance search, and the far
 # upstate branches are deliberately outside transfer range of everything else.
 STORES = [
-    ("RxPulse Clifton", "1105 Main Ave", "Clifton", "NJ", "07011", 40.8584, -74.1638, 1.00, 1.00),
-    ("RxPulse Montclair", "516 Bloomfield Ave", "Montclair", "NJ", "07042", 40.8259, -74.2090, 0.70, 1.05),
-    ("RxPulse Newark Ironbound", "284 Ferry St", "Newark", "NJ", "07105", 40.7290, -74.1500, 1.45, 0.96),
-    ("RxPulse Jersey City", "190 Christopher Columbus Dr", "Jersey City", "NJ", "07302", 40.7178, -74.0431, 1.20, 1.02),
-    ("RxPulse New Brunswick", "61 Easton Ave", "New Brunswick", "NJ", "08901", 40.4983, -74.4474, 0.85, 0.99),
-    ("RxPulse Cherry Hill", "1500 Kings Hwy N", "Cherry Hill", "NJ", "08034", 39.9348, -75.0307, 0.68, 0.98),
-    ("RxPulse Midtown", "352 W 42nd St", "New York", "NY", "10036", 40.7570, -73.9910, 1.60, 1.12),
-    ("RxPulse Park Slope", "215 Seventh Ave", "Brooklyn", "NY", "11215", 40.6673, -73.9800, 1.25, 1.07),
-    ("RxPulse Yonkers", "2500 Central Park Ave", "Yonkers", "NY", "10710", 40.9700, -73.8460, 0.90, 1.03),
-    ("RxPulse Lindenhurst", "412 S Wellwood Ave", "Lindenhurst", "NY", "11757", 40.6862, -73.3737, 0.80, 1.00),
-    ("RxPulse Albany", "1365 Central Ave", "Albany", "NY", "12205", 42.7100, -73.8300, 0.62, 0.95),
-    ("RxPulse Buffalo", "3085 Sheridan Dr", "Buffalo", "NY", "14226", 42.9790, -78.7900, 0.72, 0.93),
+    ("RxOnHand Clifton", "1105 Main Ave", "Clifton", "NJ", "07011", 40.8584, -74.1638, 1.00, 1.00),
+    ("RxOnHand Montclair", "516 Bloomfield Ave", "Montclair", "NJ", "07042", 40.8259, -74.2090, 0.70, 1.05),
+    ("RxOnHand Newark Ironbound", "284 Ferry St", "Newark", "NJ", "07105", 40.7290, -74.1500, 1.45, 0.96),
+    ("RxOnHand Jersey City", "190 Christopher Columbus Dr", "Jersey City", "NJ", "07302", 40.7178, -74.0431, 1.20, 1.02),
+    ("RxOnHand New Brunswick", "61 Easton Ave", "New Brunswick", "NJ", "08901", 40.4983, -74.4474, 0.85, 0.99),
+    ("RxOnHand Cherry Hill", "1500 Kings Hwy N", "Cherry Hill", "NJ", "08034", 39.9348, -75.0307, 0.68, 0.98),
+    ("RxOnHand Midtown", "352 W 42nd St", "New York", "NY", "10036", 40.7570, -73.9910, 1.60, 1.12),
+    ("RxOnHand Park Slope", "215 Seventh Ave", "Brooklyn", "NY", "11215", 40.6673, -73.9800, 1.25, 1.07),
+    ("RxOnHand Yonkers", "2500 Central Park Ave", "Yonkers", "NY", "10710", 40.9700, -73.8460, 0.90, 1.03),
+    ("RxOnHand Lindenhurst", "412 S Wellwood Ave", "Lindenhurst", "NY", "11757", 40.6862, -73.3737, 0.80, 1.00),
+    ("RxOnHand Albany", "1365 Central Ave", "Albany", "NY", "12205", 42.7100, -73.8300, 0.62, 0.95),
+    ("RxOnHand Buffalo", "3085 Sheridan Dr", "Buffalo", "NY", "14226", 42.9790, -78.7900, 0.72, 0.93),
 ]
 
 # Each entry is a dict rather than a tuple: the list grew past the point where
@@ -179,13 +179,13 @@ def seed(days: int = DAYS_OF_HISTORY) -> None:
 
         session.add_all(
             [
-                User(email="pharmacist@rxpulse.local", full_name="Dana Okafor, PharmD",
+                User(email="pharmacist@rxonhand.local", full_name="Dana Okafor, PharmD",
                      hashed_password=hash_password("pharmacy123"), role=Role.PHARMACIST,
                      store_id=nth_store(0).id),
-                User(email="tech@rxpulse.local", full_name="Riley Sun",
+                User(email="tech@rxonhand.local", full_name="Riley Sun",
                      hashed_password=hash_password("pharmacy123"), role=Role.TECHNICIAN,
                      store_id=nth_store(0).id),
-                User(email="manager@rxpulse.local", full_name="Ade Balogun",
+                User(email="manager@rxonhand.local", full_name="Ade Balogun",
                      hashed_password=hash_password("pharmacy123"), role=Role.ADMIN,
                      store_id=nth_store(2).id),
             ]
@@ -363,7 +363,7 @@ def seed(days: int = DAYS_OF_HISTORY) -> None:
                 print(f"    ...{offset}/{days} days", flush=True)
 
         totals = {s.name: sum(v for (sid, _), v in stock.items() if sid == s.id) for s in stores}
-        print("Seeded RxPulse demo chain")
+        print("Seeded RxOnHand demo chain")
         states = sorted({s.state for s in stores})
         print(f"  stores     {len(stores)} across {', '.join(states)}")
         print(f"  drugs      {len(drugs)}")
@@ -372,7 +372,7 @@ def seed(days: int = DAYS_OF_HISTORY) -> None:
         for name, units in totals.items():
             print(f"    {name:<28} {units:>7,} units on hand")
         print(f"  queue      {queued} fills waiting at {nth_store(0).name}")
-        print("  logins     pharmacist@ / tech@ / manager@rxpulse.local  (password: pharmacy123)")
+        print("  logins     pharmacist@ / tech@ / manager@rxonhand.local  (password: pharmacy123)")
 
 
 def main() -> None:

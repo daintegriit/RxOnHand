@@ -1,4 +1,4 @@
-# RxPulse
+# RxOnHand
 
 A real-time pharmaceutical inventory and customer information system for a small
 pharmacy chain, with an intelligence layer on top of it.
@@ -84,7 +84,7 @@ nginx serving the built frontend with `/api` proxied on the same origin:
 
 ```bash
 make up          # builds and starts, detached, prints the URL
-make docker-seed # fills the container's Postgres — not backend/rxpulse.db
+make docker-seed # fills the container's Postgres — not backend/rxonhand.db
 make logs
 make down
 ```
@@ -126,9 +126,9 @@ Seed logins (password `pharmacy123`):
 
 | Account | Role | Home branch |
 |---|---|---|
-| `pharmacist@rxpulse.local` | pharmacist | Clifton |
-| `tech@rxpulse.local` | technician | Clifton |
-| `manager@rxpulse.local` | admin | Newark Ironbound |
+| `pharmacist@rxonhand.local` | pharmacist | Clifton |
+| `tech@rxonhand.local` | technician | Clifton |
+| `manager@rxonhand.local` | admin | Newark Ironbound |
 
 Use the **Viewing** dropdown to switch branches. Montclair is deliberately short
 on amlodipine and Cherry Hill is sitting on a levothyroxine lot that will expire
@@ -198,7 +198,7 @@ Redis or the edge before this faces the internet.
 The customer lookup has a switch, and it is not a theme — the two modes show different
 facts.
 
-**RxPulse demo** (default) is an invented chain: invented stock, invented per-store
+**RxOnHand demo** (default) is an invented chain: invented stock, invented per-store
 prices, seeded opening hours. It names no real business, so it can show the whole
 product — availability by branch, cash price per unit, nearest branch holding it.
 
@@ -208,7 +208,7 @@ Average Drug Acquisition Cost. It shows no availability and no opening hours, be
 no pharmacy publishes live stock and NPPES does not carry hours.
 
 The gap between the two modes is the honest answer to "why not just use real
-pharmacies": every feature RxPulse mode has and real mode doesn't is one that needs
+pharmacies": every feature RxOnHand mode has and real mode doesn't is one that needs
 data no public source provides. GoodRx is the proof — it has real prices for tens of
 thousands of pharmacies and shows no stock at all, because it can't get that either.
 

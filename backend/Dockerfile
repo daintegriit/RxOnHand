@@ -20,8 +20,8 @@ RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 
 # Run as nobody. A container running as root is one container-escape away from
 # a root host process, and nothing here needs privileges.
-RUN useradd --create-home --uid 10001 rxpulse && chown -R rxpulse:rxpulse /app
-USER rxpulse
+RUN useradd --create-home --uid 10001 rxonhand && chown -R rxonhand:rxonhand /app
+USER rxonhand
 
 EXPOSE 8017
 

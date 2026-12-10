@@ -260,7 +260,7 @@ export default function FindPharmacy() {
                   {result.demo_stores_hidden} demo{" "}
                   {result.demo_stores_hidden === 1 ? "branch is" : "branches are"} nearby,
                   hidden here because {result.demo_stores_hidden === 1 ? "it is" : "they are"}{" "}
-                  invented. Switch to RxPulse demo to see {result.demo_stores_hidden === 1 ? "it" : "them"}.
+                  invented. Switch to RxOnHand demo to see {result.demo_stores_hidden === 1 ? "it" : "them"}.
                 </>
               )}
             </p>
