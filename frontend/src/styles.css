@@ -129,6 +129,13 @@ p { margin: 0 0 calc(var(--space) * 1.5); max-width: 66ch; }
 }
 .rail footer button:hover { background: color-mix(in srgb, #fff 20%, transparent); }
 
+/* .muted is a light-theme colour -- a dark green meant for cream. On the
+   deep-teal rail it rendered dark on dark, which made the signed-in user's
+   role effectively invisible. Anything inside the rail gets the rail's own
+   muted instead. */
+.rail .muted,
+.rail label > span { color: color-mix(in srgb, #fff 58%, var(--brand-deep)); }
+
 .main { padding: calc(var(--space) * 4) calc(var(--space) * 5); max-width: 1180px; }
 
 /* Actions keep their words on one line. "Run checks now" breaking after
@@ -276,11 +283,30 @@ p { margin: 0 0 calc(var(--space) * 1.5); max-width: 66ch; }
 
 /* ---------- tables ---------- */
 
-table { width: 100%; border-collapse: collapse; background: var(--surface); }
-th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--rule); }
-th { font-weight: 500; color: var(--muted); font-size: 13px; }
-td.num, th.num { text-align: right; font-family: var(--mono); }
-tbody tr:hover { background: var(--ground); }
+/* Tables get an edge, so a grid of figures reads as one object rather than
+   as text that happens to line up. */
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--rule); }
+tbody tr:last-child td { border-bottom: 0; }
+th {
+  font-weight: 600;
+  color: var(--muted);
+  font-size: var(--t-micro);
+  background: color-mix(in srgb, var(--ink) 3.5%, var(--surface));
+  white-space: nowrap;
+}
+/* Figures are compared down a column, so they are right-aligned and tabular.
+   Mono is for codes; a quantity is a number, not a code. */
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums lining-nums; }
+tbody tr:hover { background: color-mix(in srgb, var(--brand) 5%, var(--surface)); }
 
 /* ---------- small parts ---------- */
 
@@ -926,10 +952,16 @@ body:has(.login) {
 }
 .query-card h4 {
   margin: 0;
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--t-small);
+  font-weight: 600;
   line-height: 1.4;
 }
+/* The parameter name is a label on a field, not a heading. It was reading at
+   body size above each input, which made four words of plumbing louder than
+   the question the card answers. */
+.query-card label > span { font-size: var(--t-micro); }
+.query-card input { padding: 7px 10px; font-size: var(--t-small); }
+.query-card button { padding: 7px 12px; font-size: var(--t-small); }
 .query-card h4 .tag { margin-left: 6px; vertical-align: middle; }
 .query-card button { margin-top: auto; }
 

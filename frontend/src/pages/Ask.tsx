@@ -101,12 +101,17 @@ export default function Ask() {
 
   return (
     <>
+      {/* Title and blurb go in one block, the way every other page's head is
+          built. Left as two siblings they became the two ends of a
+          space-between row, which flung the description across the top right. */}
       <header className="page-head">
-        <h2>Ask the pharmacy</h2>
-        <p className="muted">
-          Questions are answered by running one of the queries below. Nothing here writes,
-          and nothing sends a patient&rsquo;s records to a model.
-        </p>
+        <div>
+          <h1>Ask the pharmacy</h1>
+          <p className="muted" style={{ marginBottom: 0 }}>
+            Questions are answered by running one of the queries below. Nothing here
+            writes, and nothing sends a patient&rsquo;s records to a model.
+          </p>
+        </div>
       </header>
 
       {!plannerOff && (
@@ -144,8 +149,8 @@ export default function Ask() {
 
       {result && <Answer result={result} />}
 
-      <section className="stack">
-        <h3>Ask directly</h3>
+      <section className="stack" style={{ marginTop: "calc(var(--space) * 4)" }}>
+        <h2>Ask directly</h2>
         <p className="muted">
           The same queries, by name. This is what the question box is choosing between.
         </p>
