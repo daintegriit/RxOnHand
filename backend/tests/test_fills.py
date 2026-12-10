@@ -16,6 +16,7 @@ from app.models import (
     Store,
     TxnReason,
     User,
+    today,
 )
 from app.services import fills as workflow
 from app.services import inventory
@@ -63,7 +64,7 @@ def counter(session):
 def stock(session, counter, units: int, expiry_days: int = 300, lot: str = "A"):
     inventory.receive_stock(
         session, store_id=counter["store"].id, drug_id=counter["drug"].id,
-        lot_number=lot, quantity=units, expiry_date=date.today() + timedelta(days=expiry_days),
+        lot_number=lot, quantity=units, expiry_date=today() + timedelta(days=expiry_days),
         unit_cost=0.5,
     )
     session.commit()
@@ -262,7 +263,7 @@ def test_an_inactive_prescription_is_refused(session, counter):
 
 
 def test_an_expired_prescription_is_refused(session, counter):
-    counter["script"].expires_at = date.today() - timedelta(days=1)
+    counter["script"].expires_at = today() - timedelta(days=1)
     session.add(counter["script"])
     session.commit()
 
@@ -316,19 +317,31 @@ def test_cancelling_hands_a_charged_refill_back(session, counter):
 
 
 def test_a_cancelled_fill_is_excluded_from_demand_history(session, counter):
-    """A cancelled fill was never demand. Counting it would bias every forecast."""
+    """A cancelled fill was never demand. Counting it would bias every forecast.
+
+    include_partial_day is on because the fill is pulled now, and the default
+    series stops at the last complete day. The subject here is the voided_at
+    filter, not the day boundary -- `test_the_series_stops_before_the_day_in_
+    progress` in test_forecasting.py covers that.
+    """
     from app.ai.forecasting import daily_demand
+
+    def demand() -> float:
+        return daily_demand(
+            session, counter["drug"].id, store_id=counter["store"].id,
+            include_partial_day=True,
+        ).sum()
 
     stock(session, counter, 200)
     fill = queue_fill(session, counter)
     workflow.pull_stock(session, fill, user_id=counter["tech"].id)
     session.commit()
-    assert daily_demand(session, counter["drug"].id, store_id=counter["store"].id).sum() == 30
+    assert demand() == 30
 
     workflow.cancel(session, fill, user_id=counter["tech"].id)
     session.commit()
 
-    assert daily_demand(session, counter["drug"].id, store_id=counter["store"].id).sum() == 0
+    assert demand() == 0
     # The dispense record survives for the audit trail; it is marked, not deleted.
     events = session.exec(select(DispenseEvent).where(DispenseEvent.fill_id == fill.id)).all()
     assert len(events) == 1 and events[0].voided_at is not None
@@ -379,7 +392,7 @@ def test_early_refill_detection_uses_the_prescriptions_days_supply(session, coun
             quantity=30,
             customer_id=counter["customer"].id,
             prescription_id=counter["script"].id,
-            occurred_at=dt.combine(date.today() - timedelta(days=days_ago), dt.min.time()),
+            occurred_at=dt.combine(today() - timedelta(days=days_ago), dt.min.time()),
         )
     session.commit()
 
@@ -410,7 +423,7 @@ def test_a_refill_on_schedule_is_not_flagged(session, counter):
             quantity=30,
             customer_id=counter["customer"].id,
             prescription_id=counter["script"].id,
-            occurred_at=dt.combine(date.today() - timedelta(days=days_ago), dt.min.time()),
+            occurred_at=dt.combine(today() - timedelta(days=days_ago), dt.min.time()),
         )
     session.commit()
 
@@ -434,7 +447,7 @@ def test_fills_with_no_prescription_are_skipped_and_counted(session, counter):
             drug_id=counter["drug"].id,
             quantity=30,
             customer_id=counter["customer"].id,
-            occurred_at=dt.combine(date.today() - timedelta(days=days_ago), dt.min.time()),
+            occurred_at=dt.combine(today() - timedelta(days=days_ago), dt.min.time()),
         )
     session.commit()
 

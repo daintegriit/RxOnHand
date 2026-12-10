@@ -4,7 +4,7 @@ import pytest
 
 from sqlmodel import select
 
-from app.models import Drug, InventoryTxn, Store, StorePrice, TxnReason
+from app.models import Drug, InventoryTxn, Store, StorePrice, TxnReason, today
 from app.services import inventory
 
 
@@ -34,11 +34,11 @@ def test_dispense_picks_the_lot_that_expires_first(session):
     store, drug = make_store(session), make_drug(session)
     later = inventory.receive_stock(
         session, store_id=store.id, drug_id=drug.id, lot_number="LATE", quantity=100,
-        expiry_date=date.today() + timedelta(days=400),
+        expiry_date=today() + timedelta(days=400),
     )
     sooner = inventory.receive_stock(
         session, store_id=store.id, drug_id=drug.id, lot_number="SOON", quantity=40,
-        expiry_date=date.today() + timedelta(days=20),
+        expiry_date=today() + timedelta(days=20),
     )
     session.commit()
 
@@ -56,7 +56,7 @@ def test_dispense_splits_across_lots_when_one_is_short(session):
     for lot, days in (("A", 30), ("B", 60)):
         inventory.receive_stock(
             session, store_id=store.id, drug_id=drug.id, lot_number=lot, quantity=25,
-            expiry_date=date.today() + timedelta(days=days),
+            expiry_date=today() + timedelta(days=days),
         )
     session.commit()
 
@@ -73,7 +73,7 @@ def test_stock_does_not_leak_between_stores(session):
     drug = make_drug(session)
     inventory.receive_stock(
         session, store_id=babylon.id, drug_id=drug.id, lot_number="A", quantity=100,
-        expiry_date=date.today() + timedelta(days=200),
+        expiry_date=today() + timedelta(days=200),
     )
     session.commit()
 
@@ -90,7 +90,7 @@ def test_dispense_refuses_to_go_negative(session):
     store, drug = make_store(session), make_drug(session)
     inventory.receive_stock(
         session, store_id=store.id, drug_id=drug.id, lot_number="A", quantity=5,
-        expiry_date=date.today() + timedelta(days=90),
+        expiry_date=today() + timedelta(days=90),
     )
     session.commit()
 
@@ -102,7 +102,7 @@ def test_expired_lots_are_never_picked_or_counted(session):
     store, drug = make_store(session), make_drug(session)
     inventory.receive_stock(
         session, store_id=store.id, drug_id=drug.id, lot_number="DEAD", quantity=50,
-        expiry_date=date.today() - timedelta(days=1),
+        expiry_date=today() - timedelta(days=1),
     )
     session.commit()
 
@@ -116,7 +116,7 @@ def test_quarantined_lots_are_excluded(session):
     store, drug = make_store(session), make_drug(session)
     batch = inventory.receive_stock(
         session, store_id=store.id, drug_id=drug.id, lot_number="RECALLED", quantity=80,
-        expiry_date=date.today() + timedelta(days=300),
+        expiry_date=today() + timedelta(days=300),
     )
     session.commit()
     batch.quarantined = True
@@ -130,7 +130,7 @@ def test_ledger_balances_against_on_hand(session):
     store, drug = make_store(session), make_drug(session)
     inventory.receive_stock(
         session, store_id=store.id, drug_id=drug.id, lot_number="A", quantity=100,
-        expiry_date=date.today() + timedelta(days=200),
+        expiry_date=today() + timedelta(days=200),
     )
     session.commit()
     inventory.dispense(session, store_id=store.id, drug_id=drug.id, quantity=30)
@@ -145,7 +145,7 @@ def test_write_off_expired_records_the_loss(session):
     store, drug = make_store(session), make_drug(session)
     inventory.receive_stock(
         session, store_id=store.id, drug_id=drug.id, lot_number="OLD", quantity=20,
-        expiry_date=date.today() - timedelta(days=3), unit_cost=0.5,
+        expiry_date=today() - timedelta(days=3), unit_cost=0.5,
     )
     session.commit()
 

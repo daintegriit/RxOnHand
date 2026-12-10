@@ -30,14 +30,45 @@ INTERMITTENT_ZERO_SHARE = 0.6
 
 
 def daily_demand(
-    session: Session, drug_id: int, store_id: int | None = None, end: date | None = None
+    session: Session,
+    drug_id: int,
+    store_id: int | None = None,
+    end: date | None = None,
+    include_partial_day: bool = False,
 ) -> pd.Series:
     """Units dispensed per calendar day, zero-filled across the full range.
 
     store_id=None aggregates the chain, which is the right series for a supplier
     conversation and the wrong one for a single counter's reorder point.
+
+    The series stops at the last COMPLETE day unless `include_partial_day` is
+    set, and the default holds even when the caller names an explicit `end` --
+    every forecasting caller passes `end=as_of`, so an opt-in default would
+    protect none of them.
+
+    Pass True only to ask what has been dispensed so far today, never to feed
+    a model. See the comment on the clamp below for what a partial day does to
+    a trend.
     """
     end = end or today()
+
+    # Never let the series run past the last COMPLETE day.
+    #
+    # The zero-fill below is right for a gap between two dispenses -- a day
+    # with no demand is data. It is wrong for the day currently in progress,
+    # where "no dispenses yet" means the day is young, not that nobody wants
+    # the drug. A nightly run just after midnight UTC would otherwise append a
+    # near-empty day to every series.
+    #
+    # Holt's method carries a trend, so a trailing zero does not merely dilute
+    # the mean -- it bends the slope. On 120 days of steady demand at 10/day,
+    # two trailing zeros drop the four-day projection from ~40 units to ~6,
+    # which turns "order now" into "no action" while the shelf has two days
+    # left on it. That is the whole failure mode: no error, a plausible
+    # number, and an order that never gets placed.
+    if not include_partial_day:
+        end = min(end, today() - timedelta(days=1))
+
     statement = select(DispenseEvent.dispensed_at, DispenseEvent.quantity).where(
         DispenseEvent.drug_id == drug_id,
         DispenseEvent.dispensed_at <= datetime.combine(end, datetime.max.time()),

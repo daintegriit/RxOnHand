@@ -5,7 +5,7 @@ from datetime import date, timedelta
 from sqlmodel import select
 
 from app.ai import MODULES
-from app.models import Alert, AlertKind, Drug, Severity, Store
+from app.models import Alert, AlertKind, Drug, Severity, Store, today
 from app.services import inventory
 from app.services.alerts import upsert_alert
 
@@ -73,7 +73,7 @@ def test_expiry_module_writes_an_alert_end_to_end(session):
     store, drug = make_store(session), make_drug(session)
     inventory.receive_stock(
         session, store_id=store.id, drug_id=drug.id, lot_number="SHORT", quantity=40,
-        expiry_date=date.today() + timedelta(days=20), unit_cost=0.5,
+        expiry_date=today() + timedelta(days=20), unit_cost=0.5,
     )
     session.commit()
 

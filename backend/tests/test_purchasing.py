@@ -17,6 +17,7 @@ from app.models import (
     Store,
     Supplier,
     User,
+    today,
 )
 from app.services import fills as fill_workflow
 from app.services import inventory, purchasing
@@ -52,10 +53,10 @@ def shop(session):
 def build_history(session, shop, days: int = 120, per_day: int = 10, leave_on_hand: int = 20):
     """Steady demand, ending with the shelf nearly empty."""
     total = days * per_day + leave_on_hand
-    start = date.today() - timedelta(days=days)
+    start = today() - timedelta(days=days)
     inventory.receive_stock(
         session, store_id=shop["store"].id, drug_id=shop["drug"].id, lot_number="HIST",
-        quantity=total, expiry_date=date.today() + timedelta(days=500), unit_cost=0.5,
+        quantity=total, expiry_date=today() + timedelta(days=500), unit_cost=0.5,
         occurred_at=datetime.combine(start, datetime.min.time()),
     )
     for offset in range(days):
@@ -134,7 +135,7 @@ def test_submitting_sets_an_expected_date_from_the_supplier_lead_time(session, s
     session.commit()
 
     assert order.status == POStatus.SUBMITTED
-    assert order.expected_at == date.today() + timedelta(days=4)
+    assert order.expected_at == today() + timedelta(days=4)
 
 
 def test_a_draft_cannot_receive_stock(session, shop):
@@ -144,7 +145,7 @@ def test_a_draft_cannot_receive_stock(session, shop):
     with pytest.raises(purchasing.PurchasingError, match="Submit it first"):
         purchasing.receive(session, order, [
             {"line_id": line.id, "quantity": 10, "lot_number": "A",
-             "expiry_date": date.today() + timedelta(days=200)},
+             "expiry_date": today() + timedelta(days=200)},
         ])
 
 
@@ -156,7 +157,7 @@ def test_receiving_creates_a_lot_and_closes_the_order(session, shop):
 
     result = purchasing.receive(session, order, [
         {"line_id": line.id, "quantity": 200, "lot_number": "LOT-9", "unit_cost": 0.55,
-         "expiry_date": date.today() + timedelta(days=400)},
+         "expiry_date": today() + timedelta(days=400)},
     ])
     session.commit()
 
@@ -166,7 +167,7 @@ def test_receiving_creates_a_lot_and_closes_the_order(session, shop):
 
     batch = session.exec(select(Batch).where(Batch.lot_number == "LOT-9")).first()
     assert batch.unit_cost == 0.55
-    assert batch.expiry_date == date.today() + timedelta(days=400)
+    assert batch.expiry_date == today() + timedelta(days=400)
 
 
 def test_a_short_shipment_leaves_the_order_partial(session, shop):
@@ -177,7 +178,7 @@ def test_a_short_shipment_leaves_the_order_partial(session, shop):
 
     purchasing.receive(session, order, [
         {"line_id": line.id, "quantity": 120, "lot_number": "PART",
-         "expiry_date": date.today() + timedelta(days=300)},
+         "expiry_date": today() + timedelta(days=300)},
     ])
     session.commit()
 
@@ -199,7 +200,7 @@ def test_over_receiving_is_refused(session, shop):
     with pytest.raises(purchasing.PurchasingError, match="still outstanding"):
         purchasing.receive(session, order, [
             {"line_id": line.id, "quantity": 101, "lot_number": "OVER",
-             "expiry_date": date.today() + timedelta(days=300)},
+             "expiry_date": today() + timedelta(days=300)},
         ])
 
 
@@ -213,7 +214,7 @@ def test_a_receipt_without_a_lot_number_is_refused(session, shop):
     with pytest.raises(purchasing.PurchasingError, match="lot number"):
         purchasing.receive(session, order, [
             {"line_id": line.id, "quantity": 10, "lot_number": "",
-             "expiry_date": date.today() + timedelta(days=300)},
+             "expiry_date": today() + timedelta(days=300)},
         ])
 
 
@@ -226,7 +227,7 @@ def test_an_already_expired_lot_is_refused(session, shop):
     with pytest.raises(purchasing.PurchasingError, match="already expired"):
         purchasing.receive(session, order, [
             {"line_id": line.id, "quantity": 10, "lot_number": "DEAD",
-             "expiry_date": date.today() - timedelta(days=1)},
+             "expiry_date": today() - timedelta(days=1)},
         ])
 
 
@@ -237,7 +238,7 @@ def test_a_partially_received_order_cannot_be_cancelled(session, shop):
     line = first_line(session, order)
     purchasing.receive(session, order, [
         {"line_id": line.id, "quantity": 50, "lot_number": "P1",
-         "expiry_date": date.today() + timedelta(days=300)},
+         "expiry_date": today() + timedelta(days=300)},
     ])
     session.commit()
 
@@ -279,7 +280,7 @@ def test_receiving_releases_a_fill_that_was_waiting_on_stock(session, shop):
 
     result = purchasing.receive(session, order, [
         {"line_id": line.id, "quantity": 100, "lot_number": "ARRIVED",
-         "expiry_date": date.today() + timedelta(days=365)},
+         "expiry_date": today() + timedelta(days=365)},
     ])
     session.commit()
 
@@ -306,7 +307,7 @@ def test_a_clinical_hold_is_not_released_by_a_shipment(session, shop):
     line = first_line(session, order)
     result = purchasing.receive(session, order, [
         {"line_id": line.id, "quantity": 100, "lot_number": "ARRIVED",
-         "expiry_date": date.today() + timedelta(days=365)},
+         "expiry_date": today() + timedelta(days=365)},
     ])
     session.commit()
 

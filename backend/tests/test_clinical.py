@@ -11,7 +11,7 @@ from datetime import date, datetime, timedelta
 import pytest
 
 from app.ai.clinical import ClinicalChecksModule, proportion_days_covered
-from app.models import Customer, Drug, Prescription, Store
+from app.models import Customer, Drug, Prescription, Store, today
 from app.services import allergy, inventory
 
 MODULE = ClinicalChecksModule()
@@ -284,14 +284,14 @@ def test_adherence_is_scored_from_real_fills(session, patient):
 
     inventory.receive_stock(
         session, store_id=patient["store"].id, drug_id=patient["lisin"].id,
-        lot_number="A", quantity=500, expiry_date=date.today() + timedelta(days=400),
+        lot_number="A", quantity=500, expiry_date=today() + timedelta(days=400),
     )
     session.commit()
     for days_ago in (89, 59, 29):
         inventory.dispense(
             session, store_id=patient["store"].id, drug_id=patient["lisin"].id,
             quantity=30, customer_id=patient["customer"].id, prescription_id=script.id,
-            occurred_at=datetime.combine(date.today() - timedelta(days=days_ago), datetime.min.time()),
+            occurred_at=datetime.combine(today() - timedelta(days=days_ago), datetime.min.time()),
         )
     session.commit()
 

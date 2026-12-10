@@ -42,6 +42,7 @@ from app.models import (
     Store,
     Supplier,
     User,
+    today,
 )
 
 MODULE = InventoryAssistantModule()
@@ -99,10 +100,10 @@ def pharmacy(session):
 
     session.add_all([
         Batch(store_id=store.id, drug_id=amox.id, lot_number="A1", quantity_on_hand=400,
-              quantity_received=400, expiry_date=date.today() + timedelta(days=20),
+              quantity_received=400, expiry_date=today() + timedelta(days=20),
               unit_cost=0.14),
         Batch(store_id=store.id, drug_id=lisin.id, lot_number="L1", quantity_on_hand=900,
-              quantity_received=900, expiry_date=date.today() + timedelta(days=400),
+              quantity_received=900, expiry_date=today() + timedelta(days=400),
               unit_cost=0.06),
     ])
     script = Prescription(customer_id=customer.id, drug_id=amox.id,

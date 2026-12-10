@@ -11,7 +11,7 @@ import pytest
 from sqlmodel import select
 
 from app.ai.recall import RecallMatchModule, StaticRecallSource
-from app.models import Alert, AlertKind, Batch, Customer, Drug, Recall, Severity, Store
+from app.models import Alert, AlertKind, Batch, Customer, Drug, Recall, Severity, Store, today
 from app.services import inventory
 
 MODULE = RecallMatchModule()
@@ -44,11 +44,11 @@ def shelf(session):
     for lot in ("LIS2512789", "LIS2601456"):
         inventory.receive_stock(
             session, store_id=store.id, drug_id=drug.id, lot_number=lot,
-            quantity=200, expiry_date=date.today() + timedelta(days=400), unit_cost=0.06,
+            quantity=200, expiry_date=today() + timedelta(days=400), unit_cost=0.06,
         )
     inventory.receive_stock(
         session, store_id=store.id, drug_id=other.id, lot_number="UNR2501111",
-        quantity=100, expiry_date=date.today() + timedelta(days=400), unit_cost=0.1,
+        quantity=100, expiry_date=today() + timedelta(days=400), unit_cost=0.1,
     )
     session.commit()
     return {"store": store, "drug": drug, "other": other, "customer": customer}
