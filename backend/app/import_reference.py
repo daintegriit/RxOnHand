@@ -77,8 +77,17 @@ def import_stores(
     one before starting the next, so asking for thirty across the tri-state
     area gives roughly ten each instead of thirty in New Jersey.
     """
+    # session.exec() on a single-column select yields the values themselves,
+    # not one-tuples. Unpacking `for (npi,) in ...` tries to destructure each
+    # NPI string and raises "too many values to unpack".
+    #
+    # It survived every run until now because it only ever ran against a
+    # database with no NPIs in it: on an empty result the loop body never
+    # executes and the bug is invisible. The first re-import is what finds it,
+    # which here was the first import into the container's Postgres rather
+    # than the local SQLite file.
     existing_npis = {
-        npi for (npi,) in session.exec(select(Store.npi).where(Store.npi.is_not(None))).all()
+        npi for npi in session.exec(select(Store.npi).where(Store.npi.is_not(None))).all()
     }
     city_counts: dict[tuple[str, str], int] = {}
     created = 0
