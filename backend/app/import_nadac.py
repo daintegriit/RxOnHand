@@ -25,6 +25,7 @@ import argparse
 import csv
 import io
 import sys
+from datetime import date
 
 from sqlmodel import Session, select
 
@@ -33,24 +34,110 @@ from app.models import Drug
 from app.services.ndc import normalize_ndc
 from app.services.reference_data import costs_by_product, parse_acquisition_costs
 
-# The weekly file. CMS names it by its publication date, and the undated
-# "latest" alias is what a scheduled import should follow.
-NADAC_LATEST = (
-    "https://download.medicaid.gov/data/"
-    "nadac-national-average-drug-acquisition-cost.csv"
-)
+# There is no undated "latest" alias. CMS names each weekly file by its
+# publication date -- nadac-...-09-23-2026.csv -- and the dataset's catalogue
+# entry is what moves to point at the newest one. So the URL is discovered
+# rather than constructed: a hardcoded date rots in a week, and a guessed
+# alias 404s, which is how this import failed the first time it ran.
+#
+# The catalogue is DKAN. Search gives the dataset for a year, the metastore
+# gives that dataset's distributions, and a distribution carries the dated
+# downloadURL.
+METASTORE_SEARCH = "https://data.medicaid.gov/api/1/search"
+METASTORE_DATASET = "https://data.medicaid.gov/api/1/metastore/schemas/dataset/items/{identifier}"
+
+# NADAC datasets are published one per calendar year.
+DATASET_TITLE = "NADAC (National Average Drug Acquisition Cost)"
 
 
 def read_csv(text: str) -> list[dict[str, str]]:
     return list(csv.DictReader(io.StringIO(text)))
 
 
-def download(url: str, timeout: float = 120.0) -> str:
+def download(url: str, timeout: float = 180.0) -> str:
     import httpx
 
     response = httpx.get(url, timeout=timeout, follow_redirects=True)
     response.raise_for_status()
     return response.text
+
+
+def get_json(url: str, params: dict | None = None, timeout: float = 60.0) -> dict:
+    import httpx
+
+    response = httpx.get(url, params=params, timeout=timeout, follow_redirects=True)
+    response.raise_for_status()
+    return response.json()
+
+
+def search_results(payload: dict) -> list[dict]:
+    """DKAN returns `results` as a dict keyed by identifier, or as a list."""
+    results = payload.get("results")
+    if isinstance(results, dict):
+        return list(results.values())
+    if isinstance(results, list):
+        return results
+    return []
+
+
+def pick_dataset(results: list[dict], year: int) -> str | None:
+    """The identifier of the NADAC dataset for one year.
+
+    Matched on the title rather than taken from position one, because the
+    search also returns the NADAC comparison file and the per-year datasets
+    for every other year.
+    """
+    for item in results:
+        title = str(item.get("title") or "")
+        if DATASET_TITLE in title and str(year) in title:
+            identifier = item.get("identifier") or item.get("id")
+            if identifier:
+                return str(identifier)
+    return None
+
+
+def pick_csv_url(dataset: dict) -> str | None:
+    """The dated CSV out of a dataset's distributions."""
+    for distribution in dataset.get("distribution") or []:
+        data = distribution.get("data") or distribution
+        url = data.get("downloadURL") or data.get("accessURL")
+        media = str(data.get("mediaType") or data.get("format") or "").lower()
+        if url and ("csv" in media or str(url).lower().endswith(".csv")):
+            return str(url)
+    return None
+
+
+def discover_latest_url(year: int) -> str:
+    """Find this year's NADAC CSV, falling back to last year's.
+
+    The fallback is for the first weeks of January, when the new year's
+    dataset may not be published yet. Importing last year's final week is a
+    far better answer than importing nothing, and the effective date travels
+    with every row so the screen still says which week it is showing.
+    """
+    tried = []
+    for candidate in (year, year - 1):
+        payload = get_json(
+            METASTORE_SEARCH,
+            {"fulltext": f"{DATASET_TITLE} {candidate}", "page-size": "20"},
+        )
+        identifier = pick_dataset(search_results(payload), candidate)
+        tried.append(candidate)
+        if identifier is None:
+            continue
+        dataset = get_json(
+            METASTORE_DATASET.format(identifier=identifier),
+            {"show_reference_ids": "true"},
+        )
+        url = pick_csv_url(dataset)
+        if url:
+            return url
+
+    raise LookupError(
+        f"No NADAC CSV distribution found in the CMS catalogue for {tried}. "
+        "The catalogue may have been restructured; download the weekly file "
+        "from medicaid.gov and pass --file."
+    )
 
 
 def apply_costs(session: Session, rows: list[dict[str, str]]) -> dict[str, int]:
@@ -82,7 +169,11 @@ def apply_costs(session: Session, rows: list[dict[str, str]]) -> dict[str, int]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--file", help="A NADAC CSV already on disk.")
-    parser.add_argument("--url", default=NADAC_LATEST, help="Override the source URL.")
+    parser.add_argument("--url", help="A specific weekly CSV, instead of discovering one.")
+    parser.add_argument(
+        "--year", type=int, default=date.today().year,
+        help="Which year's NADAC dataset to look for. Defaults to this year.",
+    )
     args = parser.parse_args()
 
     ensure_schema()
@@ -92,17 +183,28 @@ def main() -> int:
             rows = read_csv(handle.read())
         source = args.file
     else:
-        print(f"Downloading {args.url} ...")
+        url = args.url
+        if url is None:
+            print("Finding this week's NADAC file in the CMS catalogue ...")
+            try:
+                url = discover_latest_url(args.year)
+            except Exception as exc:  # noqa: BLE001 - the reason matters more than the type
+                print(f"Could not find the NADAC file: {exc}", file=sys.stderr)
+                print(
+                    "Download the weekly CSV from "
+                    "https://data.medicaid.gov and pass --file instead.",
+                    file=sys.stderr,
+                )
+                return 1
+
+        print(f"Downloading {url} ...")
         try:
-            rows = read_csv(download(args.url))
-        except Exception as exc:  # noqa: BLE001 - the reason matters more than the type
+            rows = read_csv(download(url))
+        except Exception as exc:  # noqa: BLE001
             print(f"Could not fetch the NADAC file: {exc}", file=sys.stderr)
-            print(
-                "Download it from medicaid.gov and pass --file instead.",
-                file=sys.stderr,
-            )
+            print("Download it from medicaid.gov and pass --file instead.", file=sys.stderr)
             return 1
-        source = args.url
+        source = url
 
     with Session(engine) as session:
         try:

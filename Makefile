@@ -35,8 +35,12 @@ reset:
 	$(MAKE) migrate
 	$(MAKE) seed
 
-# Pull real acquisition costs from the CMS NADAC weekly file. Safe to re-run;
-# it only writes the price fields, so it does not disturb seeded inventory.
+# Pull real acquisition costs from the CMS NADAC weekly file. The URL is
+# discovered from the CMS catalogue because every weekly file is dated and
+# there is no "latest" alias. Safe to re-run; it only writes the price
+# fields, so it does not disturb seeded inventory. If CMS is unreachable,
+# download the CSV by hand and pass it:
+#   cd backend && . .venv/bin/activate && python -m app.import_nadac --file ~/Downloads/nadac.csv
 import-nadac:
 	cd backend && . .venv/bin/activate && python -m app.import_nadac
 
