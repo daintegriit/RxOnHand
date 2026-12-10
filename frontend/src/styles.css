@@ -131,6 +131,10 @@ p { margin: 0 0 calc(var(--space) * 1.5); max-width: 66ch; }
 
 .main { padding: calc(var(--space) * 4) calc(var(--space) * 5); max-width: 1180px; }
 
+/* Actions keep their words on one line. "Run checks now" breaking after
+   "checks" made the button look like a paragraph. */
+.page-head button { white-space: nowrap; }
+
 .page-head {
   display: flex;
   align-items: baseline;
@@ -145,6 +149,43 @@ p { margin: 0 0 calc(var(--space) * 1.5); max-width: 66ch; }
 
 .runway { display: flex; flex-direction: column; }
 
+/* The counter's state in three figures, taken from the rows below so the
+   summary and the chart can never disagree. Three, not six: a strip of tiles
+   that fills the width is a dashboard pretending the numbers are equally
+   important. These are the questions actually asked at a counter -- what runs
+   out before an order lands, what is getting close, and what goes first. */
+.counter-state {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1px;
+  background: var(--rule);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  margin-bottom: calc(var(--space) * 3);
+}
+.counter-state > div {
+  background: var(--surface);
+  padding: calc(var(--space) * 2) calc(var(--space) * 2.5);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.counter-state .figure {
+  font-family: var(--display);
+  font-variation-settings: "opsz" 36;
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+.counter-state .unit { font-size: 1.25rem; margin-left: 1px; }
+.counter-state .label { color: var(--muted); font-size: var(--t-small); }
+/* Severity reaches the figure, never the whole tile: a panel washed in red
+   is a mood, a red number is a fact. */
+.counter-state .critical .figure { color: var(--critical); }
+.counter-state .caution .figure { color: var(--caution); }
+
 .runway-row {
   display: grid;
   grid-template-columns: 190px 1fr 108px;
@@ -152,15 +193,39 @@ p { margin: 0 0 calc(var(--space) * 1.5); max-width: 66ch; }
   gap: calc(var(--space) * 2);
   padding: 11px 0;
   border-bottom: 1px solid var(--rule);
+  transition: background var(--quick) var(--ease);
 }
 .runway-row:hover { background: var(--surface); }
 
 .runway-name { text-decoration: none; }
-.runway-name strong { font-weight: 500; }
+.runway-name strong { font-weight: 600; }
 .runway-name .dose { color: var(--muted); font-size: 13px; margin-left: 5px; }
 
-.track { position: relative; height: 22px; background: var(--surface); border: 1px solid var(--rule); border-radius: var(--radius); }
-.track-fill { position: absolute; inset: 0 auto 0 0; border-radius: 2px 0 0 2px; }
+.track {
+  position: relative;
+  height: 26px;
+  background: color-mix(in srgb, var(--ink) 5%, var(--surface));
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-pill);
+  /* No overflow:hidden here. It kept the fill inside the rounded track and
+     also clipped the lead-time marker's label, which sits above the bar and
+     is the whole point of the marker: a line with no number is a line. The
+     fill carries the same pill radius instead. */
+}
+.track-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: var(--radius-pill);
+  /* Grows from zero on load, once, so the eye lands on the shortest bars.
+     The row order already encodes urgency; this just makes it visible in the
+     first second rather than after reading. */
+  animation: track-grow var(--settle) var(--ease) both;
+}
+
+@keyframes track-grow {
+  from { transform: scaleX(0); transform-origin: left; }
+  to { transform: scaleX(1); transform-origin: left; }
+}
 .track-fill.critical { background: var(--critical); }
 .track-fill.caution { background: var(--caution); }
 .track-fill.steady { background: var(--steady); }
@@ -175,15 +240,39 @@ p { margin: 0 0 calc(var(--space) * 1.5); max-width: 66ch; }
 .track-lead::after {
   content: attr(data-label);
   position: absolute;
-  top: -16px;
-  left: 3px;
-  font-size: 11px;
+  top: -15px;
+  left: 4px;
+  font-size: var(--t-micro);
+  font-weight: 500;
   color: var(--muted);
   white-space: nowrap;
 }
+/* The marker's label needs clearance above the bar, but the console's density
+   is doing work -- the Runway exists so seventeen drugs fit on one screen --
+   so the clearance is taken from the bottom of the row rather than added to
+   it. Net cost: three pixels a row. */
+.runway-row { padding: 16px 0 9px; }
 
-.runway-days { text-align: right; font-family: var(--mono); }
-.runway-days small { display: block; color: var(--muted); font-size: 11px; font-family: var(--sans); }
+.runway-days {
+  text-align: right;
+  font-family: var(--display);
+  font-variation-settings: "opsz" 20;
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.runway-days small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--t-micro);
+  font-family: var(--sans);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .track-fill { animation: none; }
+}
 
 /* ---------- tables ---------- */
 

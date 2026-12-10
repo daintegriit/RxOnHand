@@ -31,6 +31,15 @@ export default function Runway() {
   }
 
   const urgent = data.drugs.filter((d) => band(d) === "critical");
+  const watch = data.drugs.filter((d) => band(d) === "caution");
+  // The soonest thing to run out, which is the one number a pharmacist would
+  // ask for if they could only have one.
+  const soonest = data.drugs
+    .filter((d) => d.days_of_supply !== null)
+    .reduce<RunwayRow | null>(
+      (best, d) => (best === null || d.days_of_supply! < best.days_of_supply! ? d : best),
+      null,
+    );
 
   return (
     <>
@@ -84,12 +93,29 @@ export default function Runway() {
         </div>
       )}
 
-      {urgent.length > 0 && (
-        <p>
-          <strong>{urgent.length} item{urgent.length === 1 ? "" : "s"}</strong> will run out before a
-          wholesaler order could arrive.
-        </p>
-      )}
+      {/* Derived from the rows below, not fetched separately, so the summary
+          and the chart can never disagree. */}
+      <div className="counter-state">
+        <div className={urgent.length > 0 ? "critical" : ""}>
+          <span className="figure">{urgent.length}</span>
+          <span className="label">
+            run out before an order lands
+          </span>
+        </div>
+        <div className={watch.length > 0 ? "caution" : ""}>
+          <span className="figure">{watch.length}</span>
+          <span className="label">inside two lead times</span>
+        </div>
+        <div>
+          <span className="figure">
+            {soonest?.days_of_supply ?? "—"}
+            {soonest && <span className="unit">d</span>}
+          </span>
+          <span className="label">
+            {soonest ? `until ${soonest.name} runs out` : "nothing is moving yet"}
+          </span>
+        </div>
+      </div>
 
       <div className="runway">
         {data.drugs.map((row) => {
