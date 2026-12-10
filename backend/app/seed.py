@@ -142,8 +142,8 @@ def seed(days: int = DAYS_OF_HISTORY) -> None:
         using_reference = bool(imported_stores and imported_drugs)
 
         wipe(session, keep_reference=using_reference)
-        today = today()
-        start = today - timedelta(days=days)
+        as_of = today()
+        start = as_of - timedelta(days=days)
         bulk_buy_offset = int(days * BULK_BUY_FRACTION)
         collapse_offset = int(days * COLLAPSE_FRACTION)
 
@@ -368,7 +368,7 @@ def seed(days: int = DAYS_OF_HISTORY) -> None:
         print(f"  stores     {len(stores)} across {', '.join(states)}")
         print(f"  drugs      {len(drugs)}")
         print(f"  customers  {len(customers)}")
-        print(f"  history    {days} days ending {today.isoformat()}")
+        print(f"  history    {days} days ending {as_of.isoformat()}")
         for name, units in totals.items():
             print(f"    {name:<28} {units:>7,} units on hand")
         print(f"  queue      {queued} fills waiting at {nth_store(0).name}")

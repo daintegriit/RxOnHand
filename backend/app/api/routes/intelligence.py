@@ -71,10 +71,10 @@ def runway(
     _: User = Depends(get_current_user),
 ):
     """Every active drug ordered by how soon this store runs out. The dashboard's spine."""
-    today = today()
+    as_of = today()
     rows = []
     for drug in session.exec(select(Drug).where(Drug.is_active == True)).all():  # noqa: E712
-        series = daily_demand(session, drug.id, store_id=store_id, end=today)
+        series = daily_demand(session, drug.id, store_id=store_id, end=as_of)
         mean_daily = float(series.tail(90).mean()) if len(series) else 0.0
         stock = inventory.on_hand(session, drug.id, store_id)
         lead_time = drug.lead_time_days or settings.default_lead_time_days
@@ -93,7 +93,7 @@ def runway(
             }
         )
     rows.sort(key=lambda r: (r["days_of_supply"] is None, r["days_of_supply"]))
-    return {"as_of": today.isoformat(), "store_id": store_id, "drugs": rows}
+    return {"as_of": as_of.isoformat(), "store_id": store_id, "drugs": rows}
 
 
 @router.post("/nightly")
