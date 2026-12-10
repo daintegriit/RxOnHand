@@ -91,6 +91,7 @@ def _store(**overrides):
     fields = {
         "name": "RxPulse Ozone Park",
         "source_name": "101 Rx Pharmacy Inc",
+        "npi": "1831328426",
         "street": "9718 101ST Ave",
         "city": "Ozone Park",
         "state": "NY",
@@ -130,12 +131,21 @@ def test_real_mode_drops_the_seeded_opening_hours():
     assert store_identity(_store(), "real")["hours"] is None
 
 
-def test_real_mode_falls_back_to_the_chain_name_when_there_is_no_operator():
-    """A seeded store with no NPPES provenance has no real name to show."""
-    from app.api.routes.public import store_identity
+def test_a_store_without_registry_provenance_is_not_real_data():
+    """A seeded branch has an invented address and a 555 number.
 
-    identity = store_identity(_store(source_name=None), "real")
-    assert identity["name"] == "RxPulse Ozone Park"
+    The first version of real mode fell back to the chain name for these,
+    which put invented branches into a list labelled "Real data" next to
+    genuine ones with nothing to tell them apart. Caught by looking at the
+    running app, where a seeded Lindenhurst store with phone 631-555-3860 was
+    being served as real.
+    """
+    from app.api.routes.public import from_the_registry
+
+    assert from_the_registry(_store(npi="1234567890")) is True
+    assert from_the_registry(_store(npi=None)) is False
+    assert from_the_registry(_store(npi="1234567890", source_name=None)) is False
+    assert from_the_registry(_store(npi="", source_name="")) is False
 
 
 def test_an_unrecognised_mode_falls_back_to_the_invented_chain():

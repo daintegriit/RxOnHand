@@ -57,6 +57,20 @@ def resolve_mode(data_mode: str) -> str:
     return data_mode if data_mode in DATA_MODES else "rxpulse"
 
 
+def from_the_registry(store: Store) -> bool:
+    """True when this store came from NPPES rather than the seeder.
+
+    Real mode shows these and nothing else. The first version fell back to the
+    invented chain name when a store had no provenance, which put seeded
+    branches -- invented addresses, 555 phone numbers -- into a list labelled
+    "Real data" alongside genuine ones, with nothing to tell them apart. A
+    fallback that quietly downgrades is worse here than an empty list: an
+    empty list says we have no real pharmacies for you, which is true and
+    checkable.
+    """
+    return bool(store.npi and store.source_name)
+
+
 def store_identity(store: Store, mode: str) -> dict:
     """Name, address and contact, with only what that mode can stand behind."""
     identity = {
@@ -66,8 +80,9 @@ def store_identity(store: Store, mode: str) -> dict:
     }
     if mode == "real":
         # source_name is the operator as NPPES has it. Until now it was held
-        # purely as provenance and never rendered.
-        identity["name"] = store.source_name or store.name
+        # purely as provenance and never rendered. Callers filter on
+        # from_the_registry() first, so there is no fallback to reach.
+        identity["name"] = store.source_name
         # hours_note is a seeded default, the same string on every store. It
         # is harmless above an invented chain and a fabricated fact about a
         # named business, so it does not cross over.
@@ -191,9 +206,15 @@ def availability(
     controlled = bool(drug.controlled_schedule)
 
     results = []
+    withheld = 0
     for store in nearby:
         distance = haversine_miles(latitude, longitude, store.latitude, store.longitude)
         if distance > radius_miles:
+            continue
+        if mode == "real" and not from_the_registry(store):
+            # A seeded branch has an invented address and a 555 number. It can
+            # appear under the invented chain and nowhere near the word "real".
+            withheld += 1
             continue
         entry = store_identity(store, mode)
         entry["distance_miles"] = round(distance, 1)
@@ -243,6 +264,9 @@ def availability(
         # null here is what tells the page not to draw that line.
         "nearest_in_stock": in_stock_nearby[0] if in_stock_nearby else None,
         "acquisition_cost": acquisition_price(drug) if mode == "real" else None,
+        # Said out loud so an empty list reads as "we have no registry data
+        # here" rather than "no pharmacy near you carries this".
+        "demo_stores_hidden": withheld if mode == "real" else 0,
         "stores": results[:limit],
         "disclaimer": (
             "No pharmacy publishes live stock, so this cannot tell you whether an item is "
@@ -270,6 +294,8 @@ def nearby_stores(
     for store in stores:
         distance = haversine_miles(latitude, longitude, store.latitude, store.longitude)
         if distance <= radius_miles:
+            if mode == "real" and not from_the_registry(store):
+                continue
             entry = store_identity(store, mode)
             entry["latitude"] = store.latitude
             entry["longitude"] = store.longitude

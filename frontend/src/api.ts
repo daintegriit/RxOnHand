@@ -296,6 +296,10 @@ export type AvailabilityResponse = {
   nearest_in_stock: StoreAvailability | null;
   /** Real mode only, and null when CMS publishes no cost for this NDC. */
   acquisition_cost: AcquisitionCost | null;
+  /** Real mode: seeded branches withheld because they have no registry
+   *  provenance. Without this an empty list reads as "nobody near you has
+   *  it" when it means "we have no real pharmacies here". */
+  demo_stores_hidden: number;
   stores: StoreAvailability[];
   disclaimer: string;
 };

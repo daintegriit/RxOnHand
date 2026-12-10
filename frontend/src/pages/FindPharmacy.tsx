@@ -195,6 +195,22 @@ export default function FindPharmacy() {
             </>
           )}
 
+          {result.data_mode === "real" && result.stores.length === 0 && (
+            <p>
+              No pharmacies from the federal registry within{" "}
+              {result.searched_radius_miles} miles.
+              {result.demo_stores_hidden > 0 && (
+                <>
+                  {" "}
+                  {result.demo_stores_hidden} demo{" "}
+                  {result.demo_stores_hidden === 1 ? "branch is" : "branches are"} nearby,
+                  hidden here because {result.demo_stores_hidden === 1 ? "it is" : "they are"}{" "}
+                  invented. Switch to RxPulse demo to see {result.demo_stores_hidden === 1 ? "it" : "them"}.
+                </>
+              )}
+            </p>
+          )}
+
           {result.stores.map((store) => {
             const isNearest = result.nearest_in_stock?.store_id === store.store_id;
             return (
