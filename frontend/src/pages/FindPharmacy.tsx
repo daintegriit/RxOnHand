@@ -22,11 +22,15 @@ export default function FindPharmacy() {
   const [lastDrug, setLastDrug] = useState<PublicDrug | null>(null);
   const [dataMode, setDataMode] = useDataMode();
 
-  async function search() {
+  // Takes the term explicitly so a quick pick can search in the same tick it
+  // sets the box. Reading `query` back would search the previous value.
+  async function search(term?: string) {
+    const q = (term ?? query).trim();
+    if (q.length < 2) return;
     setResult(null);
     setStatus(null);
     try {
-      const found = await publicApi.searchDrugs(query.trim());
+      const found = await publicApi.searchDrugs(q);
       setMatches(found);
       if (found.length === 0) setStatus("No medication matches that name. Try the generic name.");
     } catch (err) {
@@ -89,7 +93,7 @@ export default function FindPharmacy() {
         </div>
       </div>
 
-      <h1>Find a medication near you</h1>
+      <h1>What do you need to pick up?</h1>
       <p className="lede">
         {dataMode === "real" ? (
           <>
@@ -106,13 +110,25 @@ export default function FindPharmacy() {
           placeholder="Medication name, brand or generic"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && query.trim().length > 1 && search()}
+          onKeyDown={(e) => e.key === "Enter" && search()}
           aria-label="Medication name"
         />
-        <button className="primary" onClick={search} disabled={query.trim().length < 2}>
+        <button className="primary" onClick={() => search()} disabled={query.trim().length < 2}>
           Search
         </button>
       </div>
+
+      {/* Real drugs from the catalogue, so the first thing a visitor sees the
+          page do is a search that returns something. */}
+      {matches.length === 0 && !result && (
+        <div className="quick-picks">
+          {["amoxicillin", "lisinopril", "albuterol", "metformin"].map((name) => (
+            <button key={name} onClick={() => { setQuery(name); search(name); }}>
+              {name}
+            </button>
+          ))}
+        </div>
+      )}
 
       {status && <div className="notice">{status}</div>}
 
@@ -138,40 +154,72 @@ export default function FindPharmacy() {
 
       {result && (
         <div>
+          {/* Set as a dispensing label: name, strength, form, and whether it
+              needs a prescription, in the order a real label carries them. */}
           <div className="result-head">
-            <h2>
-              {result.drug.name} <span className="muted">{result.drug.strength}</span>
-            </h2>
-            {result.drug.brand_names && (
-              <div className="muted" style={{ fontSize: 14, marginTop: 2 }}>
-                {result.drug.generic_name} · sold as {result.drug.brand_names}
-              </div>
-            )}
+            <div className="rx-label">
+              <h2>
+                {result.drug.name} <span className="strength">{result.drug.strength}</span>
+              </h2>
+              {result.drug.generic_name !== result.drug.name.toLowerCase() && (
+                <div className="generic">
+                  {result.drug.generic_name}
+                  {result.drug.brand_names && ` — sold as ${result.drug.brand_names}`}
+                </div>
+              )}
+              <dl className="rx-fields">
+                <div>
+                  <dt>Form</dt>
+                  <dd>{result.drug.form}</dd>
+                </div>
+                <div>
+                  <dt>Supply</dt>
+                  <dd>
+                    {result.drug.prescription_required ? "Prescription only" : "Over the counter"}
+                  </dd>
+                </div>
+                {result.drug.controlled && (
+                  <div>
+                    <dt>Schedule</dt>
+                    <dd>Controlled</dd>
+                  </div>
+                )}
+              </dl>
+            </div>
+            <div className="rx-note">
+              {result.data_mode === "real" ? (
+                result.acquisition_cost ? (
+                  <p className="cost-line">
+                    Pharmacies pay{" "}
+                    <strong>
+                      ${result.acquisition_cost.per_unit.toFixed(4)}
+                    </strong>{" "}
+                    per {result.acquisition_cost.pricing_unit} for this, on average.
+                    <span className="muted">
+                      {result.acquisition_cost.basis} {result.acquisition_cost.source},
+                      week of {result.acquisition_cost.effective}.
+                    </span>
+                  </p>
+                ) : (
+                  <span className="muted">
+                    CMS publishes no acquisition cost for this product, so no price is shown.
+                  </span>
+                )
+              ) : (
+                <span className="muted">
+                  Demo chain with simulated stock and prices. Switch to Real data for
+                  pharmacies from the federal registry.
+                </span>
+              )}
+            </div>
           </div>
           {result.data_mode === "real" ? (
             <>
-              <div className="notice" style={{ marginTop: 12 }}>
+              <div className="notice">
                 These are real pharmacies, from the federal NPPES registry. No pharmacy
                 publishes live stock, so this cannot tell you whether they have it — call
                 before you go.
               </div>
-              {result.acquisition_cost ? (
-                <p className="cost-line">
-                  Pharmacies pay an average of{" "}
-                  <strong>
-                    ${result.acquisition_cost.per_unit.toFixed(4)} per{" "}
-                    {result.acquisition_cost.pricing_unit}
-                  </strong>{" "}
-                  for this. <span className="muted">{result.acquisition_cost.basis}</span>{" "}
-                  <span className="muted">
-                    {result.acquisition_cost.source}, week of {result.acquisition_cost.effective}.
-                  </span>
-                </p>
-              ) : (
-                <p className="muted">
-                  CMS publishes no acquisition cost for this product, so no price is shown.
-                </p>
-              )}
             </>
           ) : result.drug.controlled ? (
             <div className="notice critical" style={{ marginTop: 12 }}>

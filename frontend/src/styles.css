@@ -23,18 +23,45 @@ body {
   background: var(--ground);
   color: var(--ink);
   font-family: var(--sans);
-  font-size: 15px;
-  line-height: 1.5;
-  font-variant-numeric: tabular-nums;
+  font-size: var(--t-body);
+  line-height: 1.55;
+  /* Dosages, distances and prices are read in columns and compared. Lining
+     tabular figures keep them in register; proportional ones do not. */
+  font-variant-numeric: tabular-nums lining-nums;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 a { color: inherit; }
 
-h1, h2, h3 { font-weight: 600; letter-spacing: -0.01em; margin: 0; }
-h1 { font-size: 25px; }
-h2 { font-size: 18px; }
-h3 { font-size: 15px; }
+/* Display type is Bricolage; everything else is Public Sans. The optical-size
+   axis is set per step so the large sizes tighten up and the small ones open
+   out, which is the whole reason to use a variable display face. */
+h1, h2 {
+  font-family: var(--display);
+  font-weight: 700;
+  margin: 0;
+  text-wrap: balance;
+}
+h1 {
+  font-size: var(--t-title);
+  font-variation-settings: "opsz" 40;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+}
+h2 {
+  font-size: var(--t-section);
+  font-variation-settings: "opsz" 20;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+h3 {
+  font-family: var(--sans);
+  font-size: var(--t-body);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  margin: 0;
+}
 
 p { margin: 0 0 calc(var(--space) * 1.5); max-width: 66ch; }
 
@@ -45,36 +72,62 @@ p { margin: 0 0 calc(var(--space) * 1.5); max-width: 66ch; }
 
 .shell { display: grid; grid-template-columns: 216px 1fr; min-height: 100%; }
 
+/* Deep teal, not white. The rail is chrome -- it is never read, only aimed
+   at -- so it recedes, and the content beside it gets the whole of the warm
+   ground. It also means the console reads as one instrument at a glance
+   rather than two white columns with a hairline between them. */
 .rail {
-  background: var(--surface);
-  border-right: 1px solid var(--rule);
+  background: var(--brand-deep);
+  color: color-mix(in srgb, #fff 72%, var(--brand-deep));
+  border-right: 0;
   padding: calc(var(--space) * 3) calc(var(--space) * 2);
   display: flex;
   flex-direction: column;
   gap: calc(var(--space) * 3);
 }
+.rail .wordmark { color: #fff; }
+.rail .wordmark span { color: var(--brand); }
 
-.wordmark { font-size: 19px; font-weight: 600; letter-spacing: -0.02em; }
+.wordmark {
+  font-family: var(--display);
+  font-size: 21px;
+  font-weight: 800;
+  font-variation-settings: "opsz" 18;
+  letter-spacing: -0.03em;
+}
 .wordmark span { color: var(--brand); }
 
 .rail nav { display: flex; flex-direction: column; gap: 2px; }
 
 .rail nav a {
-  padding: 7px 10px;
-  border-radius: var(--radius);
+  padding: 8px 12px;
+  border-radius: var(--radius-pill);
   text-decoration: none;
-  color: var(--muted);
-  border-left: 2px solid transparent;
+  color: inherit;
+  transition: background var(--quick) var(--ease), color var(--quick) var(--ease);
 }
-.rail nav a:hover { background: var(--ground); color: var(--ink); }
+.rail nav a:hover {
+  background: color-mix(in srgb, #fff 10%, transparent);
+  color: #fff;
+}
 .rail nav a.active {
-  background: var(--ground);
-  color: var(--brand-deep);
-  border-left-color: var(--brand);
-  font-weight: 500;
+  background: var(--brand);
+  color: #04221f;
+  font-weight: 600;
 }
 
-.rail footer { margin-top: auto; font-size: 13px; color: var(--muted); }
+.rail footer {
+  margin-top: auto;
+  font-size: var(--t-small);
+  color: color-mix(in srgb, #fff 62%, var(--brand-deep));
+}
+.rail footer select,
+.rail footer button {
+  background: color-mix(in srgb, #fff 12%, transparent);
+  border-color: color-mix(in srgb, #fff 22%, transparent);
+  color: #fff;
+}
+.rail footer button:hover { background: color-mix(in srgb, #fff 20%, transparent); }
 
 .main { padding: calc(var(--space) * 4) calc(var(--space) * 5); max-width: 1180px; }
 
@@ -164,6 +217,22 @@ tbody tr:hover { background: var(--ground); }
   padding: var(--card-pad, calc(var(--space) * 2.5));
 }
 
+/* Inputs and selects get the same geometry everywhere, so a form on the
+   console and a form on the customer page are recognisably the same control
+   at two densities rather than two different controls. */
+input, select, textarea, button {
+  font-family: inherit;
+  font-size: inherit;
+}
+input, select, textarea {
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  padding: 8px 10px;
+}
+input:focus, select:focus, textarea:focus { border-color: var(--brand); }
+
 .stack { display: flex; flex-direction: column; gap: calc(var(--space) * 2); }
 .row { display: flex; gap: var(--space); align-items: center; flex-wrap: wrap; }
 .spread { display: flex; justify-content: space-between; gap: var(--space); }
@@ -181,15 +250,23 @@ input:focus-visible, select:focus-visible, button:focus-visible, a:focus-visible
   outline-offset: 2px;
 }
 
-button { cursor: pointer; }
+button { cursor: pointer; transition: background var(--quick) var(--ease), border-color var(--quick) var(--ease); }
 button.primary {
-  background: var(--brand);
-  color: var(--on-brand);
-  border-color: var(--brand);
-  font-weight: 500;
+  background: var(--brand-deep);
+  color: #fff;
+  border-color: var(--brand-deep);
+  font-weight: 600;
 }
-button.primary:hover { background: var(--brand-deep); border-color: var(--brand-deep); }
-button:disabled { opacity: 0.5; cursor: not-allowed; }
+button.primary:hover { background: var(--brand); border-color: var(--brand); color: #04221f; }
+button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* One visible focus ring for everything, in the brand colour rather than the
+   browser default, and never removed. */
+:where(a, button, input, select, textarea):focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+  border-radius: var(--radius);
+}
 
 .notice {
   border-left: 2px solid var(--caution);
@@ -210,49 +287,116 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
    None of that belongs on the staff console. */
 
 .finder {
-  max-width: 820px;
+  max-width: 880px;
   margin: 0 auto;
-  padding: calc(var(--space) * 5) calc(var(--space) * 3) calc(var(--space) * 10);
+  padding: calc(var(--space) * 3) calc(var(--space) * 3) calc(var(--space) * 12);
+  position: relative;
 }
+
+/* A single wash behind the top of the page, in the palette's own teal.
+   It is the only decorative element here and it is doing one job: giving the
+   search something to sit on, so the page has a top rather than starting
+   abruptly in the middle of a cream field. */
+.finder::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 460px;
+  background:
+    radial-gradient(70ch 320px at 12% -5%,
+      color-mix(in srgb, var(--brand) 22%, transparent), transparent 70%),
+    radial-gradient(50ch 280px at 92% 4%,
+      color-mix(in srgb, var(--accent) 16%, transparent), transparent 72%);
+  pointer-events: none;
+  z-index: 0;
+}
+.finder > * { position: relative; z-index: 1; }
 
 .finder-head {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: var(--space);
-  margin-bottom: calc(var(--space) * 8);
+  margin-bottom: calc(var(--space) * 9);
 }
 
+/* The headline is a question because the page is a tool, not a pitch. */
 .finder h1 {
-  font-size: clamp(28px, 5vw, 40px);
-  line-height: 1.12;
-  letter-spacing: -0.025em;
-  margin-bottom: calc(var(--space) * 1.5);
+  font-size: var(--t-display);
+  font-variation-settings: "opsz" 72;
+  font-weight: 800;
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  margin-bottom: calc(var(--space) * 2);
+  max-width: 14ch;
 }
 
 .finder .lede {
-  font-size: 17px;
+  font-size: 1.0625rem;
   color: var(--muted);
-  max-width: 48ch;
+  max-width: 46ch;
   margin-bottom: calc(var(--space) * 4);
 }
 
-/* The search is the whole page until it is used, so it is sized like it. */
+/* The search is the whole page until it is used, so it is built like the
+   primary object on screen rather than a form control: one pill, the button
+   inside it, sitting on the wash above. */
 .finder .search {
   display: flex;
+  align-items: center;
   gap: var(--space);
-  margin-bottom: calc(var(--space) * 3);
+  background: var(--surface);
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  padding: 7px 7px 7px 10px;
+  box-shadow: var(--shadow-card);
+  transition: box-shadow var(--settle) var(--ease), border-color var(--quick) var(--ease);
+  margin-bottom: calc(var(--space) * 2);
+}
+.finder .search:focus-within {
+  border-color: color-mix(in srgb, var(--brand) 55%, transparent);
+  box-shadow: var(--shadow-lift);
 }
 .finder .search input {
   flex: 1;
   min-width: 0;
-  padding: 15px 18px;
-  font-size: 17px;
-  border-radius: var(--radius);
-  border-color: var(--rule-strong);
-  background: var(--surface);
+  padding: 14px 12px;
+  font-size: 1.0625rem;
+  border: 0;
+  background: transparent;
+  border-radius: var(--radius-pill);
 }
-.finder .search button { padding: 0 24px; border-radius: var(--radius); }
+.finder .search input:focus { outline: none; }
+.finder .search button {
+  padding: 0 26px;
+  height: 46px;
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+  flex: none;
+}
+
+/* Real drug names from the catalogue, so the first thing a visitor sees the
+   app do is a search that returns something. */
+.quick-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: calc(var(--space) * 5);
+}
+.quick-picks button {
+  border: 1px solid color-mix(in srgb, var(--rule-strong) 70%, transparent);
+  background: color-mix(in srgb, var(--surface) 65%, transparent);
+  color: var(--muted);
+  border-radius: var(--radius-pill);
+  padding: 6px 14px;
+  font-size: var(--t-small);
+  cursor: pointer;
+  transition: color var(--quick) var(--ease), border-color var(--quick) var(--ease);
+}
+.quick-picks button:hover {
+  color: var(--brand-deep);
+  border-color: var(--brand);
+}
 
 .suggestion {
   display: flex;
@@ -269,27 +413,128 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 }
 .suggestion:hover { border-color: var(--brand); }
 
+/* The drug header is set as a dispensing label.
+ *
+ * A prescription label is the most characteristic object in this subject's
+ * world, and it is also the right structure for the content: a drug is a name,
+ * a strength and a form, and a label is exactly those three in a fixed order.
+ * The teal band across the top is the one on a pharmacy bag; the perforation
+ * line is what separates the label from the receipt. Both are doing the job
+ * of telling you where the drug identity stops and the pharmacy list starts.
+ */
 .result-head {
-  margin: calc(var(--space) * 5) 0 calc(var(--space) * 2);
-  padding-bottom: calc(var(--space) * 2);
-  border-bottom: 1px solid var(--rule);
+  margin: calc(var(--space) * 5) 0 calc(var(--space) * 3);
+  background: var(--surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
 }
+.result-head::before {
+  content: "";
+  display: block;
+  height: 6px;
+  background: linear-gradient(90deg, var(--brand-deep), var(--brand));
+}
+.rx-label {
+  padding: calc(var(--space) * 3) calc(var(--space) * 3) calc(var(--space) * 2.5);
+  border-bottom: 1px dashed color-mix(in srgb, var(--rule-strong) 80%, transparent);
+}
+.rx-label h2 {
+  font-size: clamp(1.5rem, 3.4vw, 2.125rem);
+  font-variation-settings: "opsz" 32;
+  letter-spacing: -0.025em;
+}
+.rx-label h2 .strength {
+  color: var(--brand-deep);
+  font-weight: 500;
+}
+.rx-label .generic {
+  color: var(--muted);
+  font-size: var(--t-small);
+  margin-top: 4px;
+}
+/* The label's fixed fields. A real label has these in this order, and the
+   order is the information: what it is, then how it comes, then whether you
+   need a prescription for it. */
+.rx-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--space) * 3);
+  margin-top: calc(var(--space) * 2);
+}
+.rx-fields div { font-size: var(--t-small); }
+.rx-fields dt {
+  color: var(--muted);
+  font-size: var(--t-micro);
+  letter-spacing: 0.01em;
+}
+.rx-fields dd { margin: 2px 0 0; font-weight: 600; }
+
+.rx-note {
+  padding: calc(var(--space) * 2.5) calc(var(--space) * 3);
+  font-size: var(--t-small);
+  line-height: 1.6;
+}
+.rx-note strong { font-weight: 700; }
+
+/* The acquisition cost, when there is one. Large because it is the only real
+   price on the page, and immediately qualified because it is not a retail
+   price and must never be read as one. */
+.cost-line {
+  margin: 0;
+  max-width: none;
+}
+.cost-line strong {
+  font-family: var(--display);
+  font-variation-settings: "opsz" 24;
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.cost-line .muted { display: block; font-size: var(--t-micro); line-height: 1.5; margin-top: 4px; }
 
 /* Cards, not table rows. Someone comparing four pharmacies on a phone is
    scanning for one line: how far, and have they got it. */
+/* Cards, not table rows. Someone comparing four pharmacies on a phone is
+   scanning for one line: how far, and have they got it.
+ *
+ * The cards are deliberately not identical. A branch that has the drug gets
+ * weight, a teal edge and a shadow; one that does not gets a flat row with no
+ * card at all, because there is less to say about it and it should not
+ * compete. Uniform cards would make every result look equally worth driving
+ * to, which is the one thing this page must not do. */
 .store-result {
   display: grid;
   grid-template-columns: 1fr auto;
   gap: calc(var(--space) * 2);
-  align-items: start;
+  align-items: center;
   background: var(--surface);
   border: 1px solid var(--rule);
+  border-left: 3px solid var(--rule-strong);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
   padding: var(--card-pad);
   margin-bottom: calc(var(--space) * 1.5);
+  transition: box-shadow var(--settle) var(--ease), transform var(--settle) var(--ease);
 }
-.store-result h3 { font-size: 17px; font-weight: 600; }
+.store-result:has(.avail.in_stock) { border-left-color: var(--brand); }
+.store-result:has(.avail.limited) { border-left-color: var(--caution); }
+.store-result:has(.avail.out_of_stock) {
+  border-left-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  border-color: transparent;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+}
+.store-result:has(.avail.unpublished) {
+  border-left-color: color-mix(in srgb, var(--brand) 35%, transparent);
+}
+.store-result h3 {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
 .store-result .addr { color: var(--muted); font-size: 14px; margin-top: 3px; }
 .store-result .dist {
   font-family: var(--mono);
@@ -297,24 +542,40 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
   font-size: 13px;
   margin-top: 6px;
 }
-.store-result .price { font-family: var(--mono); font-size: 20px; text-align: right; }
-.store-result .price-note { color: var(--muted); font-size: 12px; text-align: right; }
+/* The price is the second thing scanned after distance, so it is set in the
+   display face at a size that can be read across a room, not in mono. Mono is
+   for codes. */
+.store-result .price {
+  font-family: var(--display);
+  font-variation-settings: "opsz" 24;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  text-align: right;
+  line-height: 1.1;
+}
+.store-result .price-note { color: var(--muted); font-size: var(--t-micro); text-align: right; margin-top: 2px; }
+.store-result > div:last-child { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 
-/* The nearest branch that actually has it is the answer to the question. */
+/* The nearest branch that actually has it is the answer to the question, so
+   it is the one element on the page allowed to lift off the ground. */
 .store-result.nearest {
-  border-color: var(--brand);
-  border-width: 2px;
+  border-color: transparent;
+  border-left-color: var(--brand);
+  box-shadow: var(--shadow-lift);
+  transform: translateY(-1px);
+  outline: 1.5px solid color-mix(in srgb, var(--brand) 45%, transparent);
+  outline-offset: -1.5px;
 }
 .nearest-flag {
   display: inline-block;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  font-size: var(--t-micro);
+  font-weight: 700;
   color: var(--on-brand);
-  background: var(--brand);
-  border-radius: 100px;
-  padding: 2px 9px;
-  margin-bottom: 6px;
+  background: var(--brand-deep);
+  border-radius: var(--radius-pill);
+  padding: 3px 11px;
+  margin-bottom: 7px;
 }
 
 /* Availability is a pill rather than coloured text: on a phone in daylight,
@@ -327,10 +588,14 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
   padding: 4px 11px;
   white-space: nowrap;
 }
-.avail.in_stock { background: color-mix(in srgb, var(--steady) 14%, transparent); color: var(--steady); }
+.avail.in_stock {
+  background: color-mix(in srgb, var(--brand) 16%, transparent);
+  color: var(--brand-deep);
+  font-weight: 600;
+}
 .avail.limited { background: color-mix(in srgb, var(--caution) 16%, transparent); color: var(--caution); }
-.avail.out_of_stock { background: color-mix(in srgb, var(--inert) 18%, transparent); color: var(--muted); }
-.avail.call_store { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--ink); }
+.avail.out_of_stock { background: transparent; color: var(--muted); padding-left: 0; padding-right: 0; }
+.avail.call_store { background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--ink); }
 
 .finder .disclaimer {
   color: var(--muted);
@@ -350,8 +615,33 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 
 /* ---------- login ---------- */
 
-.login { max-width: 380px; margin: 12vh auto; }
-.login .panel { display: flex; flex-direction: column; gap: var(--space); }
+/* The sign-in screen is the staff console's front door, and the first thing
+   anyone opening a demo sees after the customer page. It gets the same teal
+   wash as the finder so the two read as one product. */
+.login {
+  max-width: 400px;
+  margin: 0 auto;
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: calc(var(--space) * 4) calc(var(--space) * 3);
+}
+.login .panel { display: flex; flex-direction: column; gap: calc(var(--space) * 1.5); }
+.login .panel h1 {
+  font-size: 1.75rem;
+  font-variation-settings: "opsz" 28;
+  margin-bottom: var(--space);
+}
+.login input { padding: 12px 14px; border-radius: var(--radius); }
+.login button.primary { height: 46px; border-radius: var(--radius); margin-top: var(--space); }
+
+body:has(.login) {
+  background:
+    radial-gradient(60ch 420px at 50% -10%,
+      color-mix(in srgb, var(--brand) 20%, transparent), transparent 70%),
+    var(--ground);
+}
 
 @media (max-width: 780px) {
   .shell { grid-template-columns: 1fr; }

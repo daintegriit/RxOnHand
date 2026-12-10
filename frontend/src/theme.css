@@ -19,14 +19,34 @@
  */
 
 :root {
-  --sans: "IBM Plex Sans", system-ui, sans-serif;
+  --display: "Bricolage Grotesque", "Public Sans", system-ui, sans-serif;
+  --sans: "Public Sans", system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, monospace;
   --space: 8px;
+
+  /* A type scale, not a pile of font-sizes. Each step is roughly a major
+     third apart at the top and tightens toward body size, so a headline can
+     be genuinely large without the middle of the page going soft. */
+  --t-display: clamp(2.5rem, 6.5vw, 4.25rem);
+  --t-title: clamp(1.5rem, 3vw, 2rem);
+  --t-section: 1.25rem;
+  --t-body: 1rem;
+  --t-small: 0.875rem;
+  --t-micro: 0.75rem;
+
+  /* Motion. One duration for things answering a click, one for things
+     settling. Both collapse to zero under prefers-reduced-motion. */
+  --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+  --quick: 140ms;
+  --settle: 320ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --quick: 0ms; --settle: 0ms; }
 }
 
 /* ---------- counter: the original instrument panel ---------- */
 
-:root,
 :root[data-theme="counter"] {
   --ground: #f2f4f1;
   --surface: #ffffff;
@@ -48,6 +68,7 @@
 
 /* ---------- care: deep teal, care teal, coral ---------- */
 
+:root,
 :root[data-theme="care"] {
   --ground: #f3ede6;
   --surface: #ffffff;
@@ -117,27 +138,46 @@
 /* Staff console: tight. Rows per screen is the point. */
 .shell {
   --radius: 3px;
-  --radius-card: 3px;
+  --radius-card: 6px;
+  --radius-pill: 999px;
   --card-pad: 10px 12px;
   --shadow-card: none;
+  --shadow-lift: 0 2px 10px -4px rgba(25, 90, 95, 0.3);
   --section-gap: calc(var(--space) * 2);
 }
 
-/* Customer page: open. Read once, on a phone, by someone who is not at work. */
+/* Customer page: open. Read once, on a phone, by someone who is not at work,
+   who may be unwell and is probably in a hurry.
+
+   The geometry is softer than the console's on purpose, and the shadow is
+   layered rather than a single grey blur: a tight contact shadow plus a wide
+   ambient one, both tinted teal rather than black, so cards sit on the warm
+   ground instead of floating above a grey hole. */
 .finder {
-  --radius: 10px;
-  --radius-card: 16px;
-  --card-pad: calc(var(--space) * 2.5);
-  --shadow-card: 0 1px 2px rgba(20, 40, 45, 0.04), 0 6px 24px rgba(20, 40, 45, 0.07);
-  --section-gap: calc(var(--space) * 4);
+  --radius: 14px;
+  --radius-card: 22px;
+  --radius-pill: 999px;
+  --card-pad: calc(var(--space) * 3);
+  --shadow-card:
+    0 1px 1px rgba(25, 90, 95, 0.04),
+    0 2px 6px rgba(25, 90, 95, 0.05),
+    0 12px 32px -12px rgba(25, 90, 95, 0.16);
+  --shadow-lift:
+    0 2px 4px rgba(25, 90, 95, 0.06),
+    0 18px 44px -14px rgba(25, 90, 95, 0.26);
+  --section-gap: calc(var(--space) * 5);
 }
 
 /* The login screen sits outside both shells and borrows the open density. */
 .login {
-  --radius: 10px;
-  --radius-card: 16px;
-  --card-pad: calc(var(--space) * 3);
-  --shadow-card: 0 1px 2px rgba(20, 40, 45, 0.04), 0 6px 24px rgba(20, 40, 45, 0.07);
+  --radius: 14px;
+  --radius-card: 22px;
+  --radius-pill: 999px;
+  --card-pad: calc(var(--space) * 4);
+  --shadow-card:
+    0 1px 1px rgba(25, 90, 95, 0.04),
+    0 2px 6px rgba(25, 90, 95, 0.05),
+    0 12px 32px -12px rgba(25, 90, 95, 0.16);
   --section-gap: calc(var(--space) * 3);
 }
 
