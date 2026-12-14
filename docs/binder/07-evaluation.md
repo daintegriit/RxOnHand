@@ -3,13 +3,13 @@
 <div class="cover-title">Final Project Evaluation</div>
 <div class="cover-rule"></div>
 <div class="cover-meta">
-<p><strong>Project</strong> &mdash; RxOnHand: An AI-Driven Pharmaceutical Real-Time Inventory and Customer Information System</p>
-<p><strong>Team</strong> &mdash; RxOnHand</p>
-<p><strong>Course</strong> &mdash; CMPT/CSIT 515, Software Engineering &amp; Reliability, Fall 2026</p>
-<p><strong>Instructor</strong> &mdash; Dr. H. A. Johnson</p>
-<p><strong>Institution</strong> &mdash; Montclair State University</p>
-<p><strong>Milestone</strong> &mdash; Week 14, due 10 December 2026</p>
-<p><strong>Contributors to this document</strong> &mdash; Darryl Carpenter (author and editor)</p>
+<p><strong>Project</strong>: RxOnHand: An AI-Driven Pharmaceutical Real-Time Inventory and Customer Information System</p>
+<p><strong>Team</strong>: RxOnHand</p>
+<p><strong>Course</strong>: CMPT/CSIT 515, Software Engineering &amp; Reliability, Fall 2026</p>
+<p><strong>Instructor</strong>: Dr. H. A. Johnson</p>
+<p><strong>Institution</strong>: Montclair State University</p>
+<p><strong>Milestone</strong>: Week 14, due 10 December 2026</p>
+<p><strong>Contributors to this document</strong>: Darryl Carpenter (author and editor)</p>
 </div>
 </div>
 
@@ -38,7 +38,7 @@ The project description asked for a system that would:
 Taking those clauses one at a time:
 
 | Required | Delivered | Where |
-|---|---|---|
+| ------------------- | --------------------------- | --------------------------- |
 | Supply on hand | Lot-level inventory with an append-only transaction ledger; the on-hand figure is a cached projection of that ledger, not an independently edited number | `services/inventory.py`, Inventory screen |
 | Identify expired / soon-to-expire | Expiry projection per lot, ranked by value at risk, plus a nightly job that raises expiry alerts | `ai/risk.py`, Alerts screen |
 | Reorder items | Demand forecast → reorder point → suggestion → draft order → submitted → received, with lot and expiry captured at receipt | `ai/forecasting.py`, `services/purchasing.py`, Ordering screen |
@@ -58,8 +58,8 @@ building the required feature honestly forced it.
 sounds like a number in a column. But a number in a column is wrong the moment you
 ask *when* it changes. If stock decrements when a prescription is queued, the shelf
 and the system disagree for every prescription that is never collected. So the fill
-had to become a state machine — queued, in progress, awaiting verification, ready,
-picked up, with hold and cancel paths — and stock had to commit at the moment it is
+had to become a state machine, queued, in progress, awaiting verification, ready,
+picked up, with hold and cancel paths, and stock had to commit at the moment it is
 physically pulled. The separation of duties (whoever pulled it cannot verify it)
 came from the same place: once there is a verification step, who performs it is a
 real question.
@@ -71,7 +71,7 @@ mutable quantity column can do. The ledger was the only honest representation.
 
 **Clinical checks.** Once the system knows which drug is going to which customer, it
 is in a position to notice an allergy conflict, a duplicate therapy, or an early
-refill — and declining to look, when the data is right there, is a decision rather
+refill, and declining to look, when the data is right there, is a decision rather
 than a neutrality.
 
 **Grounding in public federal data.** The description does not require real data.
@@ -80,8 +80,8 @@ real one on screen. Pulling pharmacies from NPPES, drug products from the openFD
 NDC directory and acquisition costs from CMS NADAC made the claims checkable.
 
 **A natural-language assistant over a fixed query whitelist.** The course title puts
-"AI-driven" in the project name, and the obvious reading — let a model query the
-database — is the wrong one. The assistant chooses from eight pre-written,
+"AI-driven" in the project name, and the obvious reading, let a model query the
+database, is the wrong one. The assistant chooses from eight pre-written,
 parameter-validated read-only queries. It cannot compose SQL, and the two queries
 that touch patient data never return their rows to the model.
 
@@ -109,14 +109,14 @@ record in it is synthetic, and a banner on every staff screen says so.
 
 Here I have to be straight about a methodological failure: **I never wrote down
 numeric predictions, so there is nothing rigorous to compare against.** I held
-expectations, but expectations I did not record are not predictions — they are
+expectations, but expectations I did not record are not predictions; they are
 memories, and memories adjust themselves to whatever happened. That is itself the
 most useful finding in this section.
 
 What I can report is the actual shape of the system:
 
 | Measure | Actual |
-|---|---|
+| ------------------------ | ------------------------------------------------ |
 | Backend application code | 7,962 lines of Python |
 | Test code | 3,391 lines across 17 files |
 | Frontend | 3,085 lines of TypeScript/TSX, 1,538 lines of CSS |
@@ -128,7 +128,7 @@ What I can report is the actual shape of the system:
 | Commits | 42 |
 
 Against my unrecorded expectations, two things were badly off. I expected the
-**frontend to be the small part** — it is nearly 4,600 lines with CSS, almost 30% of
+**frontend to be the small part**; it is nearly 4,600 lines with CSS, almost 30% of
 the system, and the last day of work was almost entirely visual. And I expected
 **testing to be perhaps a quarter of the code**; it is 30% of the backend by volume,
 and that ratio bought back more time than it cost, for reasons in section 3.
@@ -150,9 +150,9 @@ screens produce screens; features argued from invariants produce systems.
 list of things this system will not do. It made several design questions trivial
 that would otherwise have been long arguments.
 
-**Look at the running screen.** Every visual fault I shipped and later fixed — text
+**Look at the running screen.** Every visual fault I shipped and later fixed, text
 the same colour as its background, a label clipped by an overflow rule, a badge
-stretched across a card, an element positioned off-screen on wide displays — passed
+stretched across a card, an element positioned off-screen on wide displays, passed
 the build and passed the tests. None of them were findable except by loading the
 page and looking at it. Compilation is not observation.
 
@@ -161,8 +161,8 @@ page and looking at it. Compilation is not observation.
 ### Suggested improvements to the project description
 
 **Say whether data may be invented.** The description does not address it, and the
-answer changes the project substantially. I ended up building both — a demonstration
-chain and a real-data mode — and the switch between them turned out to be one of the
+answer changes the project substantially. I ended up building both, a demonstration
+chain and a real-data mode, and the switch between them turned out to be one of the
 more interesting things in the system, because the difference between the two
 *is* the answer to "what does public data actually publish?" But I got there by
 accident. Naming the question would help.
@@ -174,8 +174,8 @@ chatbot where a forecaster was wanted.
 
 **Mention the regulatory shadow.** A pharmacy system touches PHI, controlled
 substances and clinical decision support. Students will not think about any of it
-unless prompted, and a sentence in the description — *consider what your system
-should refuse to tell the public* — would produce much better projects.
+unless prompted, and a sentence in the description, *consider what your system
+should refuse to tell the public*, would produce much better projects.
 
 ---
 
@@ -187,7 +187,7 @@ Mostly, and in a specific way: the parts of the design I wrote out in prose befo
 building came out right, and the parts I designed at the keyboard came out wrong and
 had to be rebuilt.
 
-The fill state machine was designed in prose first — the states, the transitions,
+The fill state machine was designed in prose first, the states, the transitions,
 and the three rules the machine exists to enforce. It has not needed structural
 change since. The forecasting pipeline was designed at the keyboard, and I am still
 not happy with it: the damping parameter is too aggressive, so a single zero-demand
@@ -199,7 +199,7 @@ difference between those two modules is the difference between designing and typ
 ### How helpful was writing out the specification?
 
 Writing the invariants was enormously helpful. Writing prose *about screens* was
-not — that work was discarded as soon as real data was in front of me.
+not, that work was discarded as soon as real data was in front of me.
 
 The useful unit was not "the inventory module shall display current stock levels."
 It was "a check that could not be performed must never be reported as a check that
@@ -218,14 +218,14 @@ next time.
 Honestly: the activity diagram for the fill workflow was useful, and the rest were
 not.
 
-The fill workflow has genuine branching with real consequences — partial fills,
+The fill workflow has genuine branching with real consequences, partial fills,
 holds for two different reasons that must not be treated alike, a cancel path that
 reverses inventory without deleting history. Drawing it caught the mistake that
 receiving a shipment should release fills held *for stock reasons only*, which I
 would otherwise have implemented as "release all held fills" and would not have
 noticed was wrong until a clinical hold came back to the bench by itself.
 
-The other diagrams described flows with no branching — search, display, select — and
+The other diagrams described flows with no branching, search, display, select, and
 restating a straight line as a diagram adds nothing. I would draw diagrams only
 where there is a decision to get wrong.
 
@@ -246,12 +246,12 @@ document of up to 70–100. I want to raise an honest objection rather than pret
 otherwise.
 
 For a system of this size, a 100-page detailed design document would contain more
-words than the system contains code — and far more than the 7,962 lines of backend
+words than the system contains code, and far more than the 7,962 lines of backend
 Python it would describe. Much of it would be pseudo-code that the real code
 supersedes the day it is written, and the two would drift apart immediately.
 
 What I would propose instead: **a shorter design document with a stated contract for
-staying true.** Interfaces, invariants, state machines and error handling in prose —
+staying true.** Interfaces, invariants, state machines and error handling in prose,
 the things that are expensive to change and must be agreed before coding. Then the
 module-level detail generated from, or checked against, the code itself. The present
 assignment optimises for a document that is complete on the day it is submitted; I
@@ -268,8 +268,8 @@ I integrated **bottom-up**, and it was the right choice for this system.
 The dependency structure is a stack. Models and the inventory ledger sit at the
 bottom; the fill workflow, purchasing and the forecaster sit on top of them; the API
 routes sit on those; the frontend sits on the API; the assistant sits across several
-of them. Each layer is meaningless without the one below — there is no useful test
-of "reorder a drug" that does not involve real stock movements — so testing upward
+of them. Each layer is meaningless without the one below; there is no useful test
+of "reorder a drug" that does not involve real stock movements, so testing upward
 in dependency order meant that every failure at a given layer was a failure *in that
 layer*, because everything underneath already had tests.
 
@@ -298,7 +298,7 @@ Not doing it is a straightforward omission, not a judgment call.
 ### Was debugging easier or harder than expected?
 
 Easier than I expected, and the reason is specific: **the tests did not mostly catch
-bugs — they localised them.** When something broke, the failing test named the layer,
+bugs, they localised them.** When something broke, the failing test named the layer,
 and because of the bottom-up order everything below that layer was already covered.
 Most debugging sessions were minutes, not hours.
 
@@ -329,7 +329,7 @@ genuine zero-demand day is too much movement regardless of what caused it.
 
 **3. Bugs in assumptions, not in code.** `date.today()` returns the machine's local
 date; every timestamp in this system is UTC. West of UTC, for the evening hours, the
-local day is already yesterday — so any query bounded by "the end of today" silently
+local day is already yesterday, so any query bounded by "the end of today" silently
 dropped rows. Nothing was syntactically wrong. The regression test for it forces
 timezones with `TZ` and `tzset()` rather than waiting for the evening to come round
 again.
@@ -340,19 +340,50 @@ hidden` on its container, leaving a line with no number. A gradient positioned o
 the edge of wide displays. A badge stretched across a card by a flex rule. The fill
 queue shipping with no CSS at all for several of its classes. And, memorably: the
 project rename, done with a careful search-and-replace, missed the wordmark in the
-page header — because it is split across two HTML elements as `Rx<span>OnHand</span>`
+page header, because it is split across two HTML elements as `Rx<span>OnHand</span>`
 and "RxPulse" was therefore never a contiguous string in the file. My verification
 grep searched for the same absent string and came back clean. I found it by loading
 the page.
 
 **5. Bugs I introduced by fabrication.** One, and I am recording it because it is the
 most important thing I learned about working with AI assistance. The NADAC importer
-was written against a URL for an undated "latest" file that does not exist — a
+was written against a URL for an undated "latest" file that does not exist, a
 plausible-looking address constructed by pattern rather than looked up. It 404'd on
 first run. The fix was to query the CMS metastore catalogue and discover the current
 file's real URL. The lesson generalises: **a URL you constructed is a hypothesis, not
 an address**, and the same is true of an API signature, a field name, or a CSV column
 header.
+
+### Specification-to-code divergence
+
+A fifth category appeared only at the end, during a final review of the binder
+against the running system, and it is the one I would watch for earliest next
+time. Twice, a document described behaviour the code did not have. Neither was a
+coding defect. Both were places where the specification was written first,
+the implementation then made a deliberate and better choice, and the document
+was never brought back into line.
+
+| Where | The document said | The code does |
+| --------------------------- | ------------------------------------- | ----------------------------------- |
+| Receiving against an order | Over-receiving accepted, overage recorded | Refused, naming the quantity still outstanding |
+| Lookup with location denied | Availability returned, distance marked unavailable | States that location is off and returns no branch list |
+
+In both cases the code is right and the document was wrong, which is the
+comfortable direction for this kind of divergence but not a reason to dismiss it.
+A reader trusting the specification would have described the system incorrectly,
+and in the first case would have assumed a safeguard existed that did not.
+
+What makes this category different from the other four is that no test could have
+caught it. The test suite checks that the code does what the code intends;
+`test_over_receiving_is_refused` passes precisely because refusal is the
+implemented behaviour. Nothing in the suite compares the prose against the
+program. The divergence was found by reading one and then operating the other,
+which is slow and depends on someone bothering to do it.
+
+Next time I would re-read the affected section of the specification whenever a
+deliberate behavioural decision is made during implementation, and amend it in the
+same commit as the code. That is cheap at the moment of the decision and expensive
+four weeks later, when finding it at all depends on a line-by-line review.
 
 ### Were the bugs limited to one component? Were they interface errors?
 
@@ -360,7 +391,7 @@ Not limited to one component, and the pattern is worth naming: **the expensive b
 were all at boundaries, and none of them were caught by the type system.**
 
 The timezone bug sat at the boundary between Python's `date` and the database's
-timestamps. The trailing-zero bug sat between the demand query and the forecaster —
+timestamps. The trailing-zero bug sat between the demand query and the forecaster,
 both correct in isolation, the handoff wrong. The NPI lookup bug (`for (npi,) in ...`
 unpacking a string) sat between SQLModel's return shape and my expectation of it, and
 survived only because it had never run against a table with data in it. The business
@@ -369,7 +400,7 @@ name in the street address sat between NPPES's address format and mine.
 Every one of these is an interface specification error in the classic sense. Both
 sides were individually defensible; the contract between them was never written down.
 This is the strongest argument I can make for the design assignment's emphasis on
-interface definitions — but it argues for interface *contracts*, not for pseudo-code.
+interface definitions, but it argues for interface *contracts*, not for pseudo-code.
 
 ### How bugs were fixed
 
@@ -422,8 +453,8 @@ opinion that never gets tired, and it is why the bottom-up integration held.
 
 **Commit discipline as the record.** One change per commit, with a message stating
 the problem in English. The log is the project's history and the defect record at
-once, and writing those messages forced me to articulate what had actually been wrong
-— several times I understood a bug properly only while writing its commit message.
+once, and writing those messages forced me to articulate what had actually been wrong,
+several times I understood a bug properly only while writing its commit message.
 
 **Invariants as the standing argument.** With no one to argue with, the written rules
 did that job. "A check that could not be performed is never reported as passed" was
@@ -436,24 +467,24 @@ predictions: a failure of process, not of estimation. What I can report is the
 distribution, which surprised me:
 
 | Activity | Share of effort |
-|---|---|
+| ---------------------------------------- | -------------------------------- |
 | Design and implementation of backend logic | ≈ 45% |
 | Testing (writing tests, not debugging) | ≈ 20% |
 | Frontend and visual design | ≈ 20% |
 | Debugging | ≈ 10% |
 | Documentation | ≈ 5%, almost all of it at the end |
 
-Two surprises. **Debugging was a much smaller share than I expected** — I had
+Two surprises. **Debugging was a much smaller share than I expected**, I had
 budgeted for it to dominate, and it did not, which I attribute directly to the test
 investment above it in the table. And **the visual layer took five times the
-documentation** — the last working day was almost entirely design, which I had
+documentation**, the last working day was almost entirely design, which I had
 mentally filed as a finishing touch.
 
 ### Suggestions to future students
 
 **Do not go solo if you can avoid it.** I managed it, but the process requirements in
 this course are built around review, and a solo project cannot satisfy them properly.
-What I lost was not labour — it was the second pair of eyes.
+What I lost was not labour; it was the second pair of eyes.
 
 **If you do end up solo, make the tests your reviewer and the commit log your
 record.** Both scale down to one person; meetings do not.
@@ -486,7 +517,7 @@ across a thousand drugs and twelve branches at once because I have never run it 
 way.
 
 **A clinical reviewer.** The decision to omit interaction checking is, I believe,
-correct — but I made it alone, and in an organisation shipping a pharmacy system, a
+correct, but I made it alone, and in an organisation shipping a pharmacy system, a
 pharmacist signs off on that, not a developer. The same applies to the allergy
 matching logic, which currently matches against pharmacologic class and would benefit
 from someone who dispenses for a living telling me where that breaks.
@@ -500,20 +531,20 @@ I would estimate **three to five months of one full-time engineer** to take this
 a demonstrable system to one a pharmacy could actually run on. The work divides into
 four blocks:
 
-**Compliance and security — 6 to 8 weeks.** HIPAA technical safeguards, encryption at
+**Compliance and security, 6 to 8 weeks.** HIPAA technical safeguards, encryption at
 rest, a complete audit trail with retention policy, access reviews, penetration
 testing. The audit logging exists in skeleton; the policy framework around it does
 not.
 
-**Clinical integration — 4 to 6 weeks.** A licensed interaction database, properly
+**Clinical integration, 4 to 6 weeks.** A licensed interaction database, properly
 licensed allergy and class mappings, and clinical review of every rule. This is
 mostly procurement and integration rather than invention.
 
-**Operational hardening — 4 weeks.** Backups and restore drills, monitoring and
+**Operational hardening, 4 weeks.** Backups and restore drills, monitoring and
 alerting on the system itself rather than on the inventory, migration safety under
 load, rate limiting tuned against real traffic, and CI.
 
-**Integration with what pharmacies actually use — 6 to 8 weeks, and the most
+**Integration with what pharmacies actually use, 6 to 8 weeks, and the most
 uncertain estimate here.** Real pharmacies run dispensing systems, e-prescribing
 networks, insurance adjudication and wholesaler ordering APIs. RxOnHand currently
 assumes it is the only system in the building, which no real pharmacy system can
@@ -522,8 +553,8 @@ one of those integrations.
 
 ### What I would sell it for, and whether it is worth it
 
-As it stands — a working system with synthetic data, no compliance work and no
-integrations — **the honest answer is that it is not sellable.** Selling pharmacy
+As it stands, a working system with synthetic data, no compliance work and no
+integrations, **the honest answer is that it is not sellable.** Selling pharmacy
 software that has not been through HIPAA review would be reckless regardless of what
 anyone offered.
 
@@ -536,7 +567,7 @@ Is it worth that? For this specific customer, I think yes, on a narrow and check
 argument. The expiry module alone identified several hundred dollars of projected
 waste across twelve synthetic branches in a single nightly run. Scale that to real
 volume across a year and the waste avoided plausibly exceeds the licence cost on its
-own — before counting the stockouts avoided by the forecaster, the transfers that
+own, before counting the stockouts avoided by the forecaster, the transfers that
 move stock between branches instead of ordering it, or the time the fill queue saves
 at the counter.
 
@@ -557,8 +588,8 @@ looks exactly like a real one.
 
 The software is stronger than the process that produced it. The implementation is
 tested, the invariants are consistent across modules, and the system's refusals are
-deliberate and documented. The process — solo, with documentation produced at the end
-rather than along the way, and no review step at all — is the part I would change,
+deliberate and documented. The process, solo, with documentation produced at the end
+rather than along the way, and no review step at all, is the part I would change,
 and the defect distribution in section 3 shows precisely where the absence of review
 cost me.
 

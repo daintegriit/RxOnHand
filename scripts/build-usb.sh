@@ -3,9 +3,12 @@
 #
 #   ./scripts/build-usb.sh /Volumes/YOUR_DRIVE
 #
-# Produces RxOnHand-Submission/ on the drive, holding the complete source, every
-# document in both PDF and Word, the presentation material, and loading
-# instructions at the root where a reader will find them.
+# Produces RxOnHand-Submission/ on the drive, holding the complete source, the
+# binder as PDF, the LaTeX project it is built from, the presentation material,
+# and loading instructions at the root where a reader will find them.
+#
+# Format the drive exFAT before running this, so it mounts on Windows as well
+# as macOS.  Disk Utility: Erase, Format exFAT, Scheme GUID Partition Map.
 
 set -euo pipefail
 
@@ -21,7 +24,7 @@ REPO="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$DEST/RxOnHand-Submission"
 
 echo "Building $OUT"
-mkdir -p "$OUT"/{source,documents/pdf,documents/word,documents/markdown,presentation}
+mkdir -p "$OUT"/{source,documents/pdf,documents/word,documents/markdown,documents/latex,presentation}
 
 # --- 1 · the complete source, as git sees it (no .venv, no node_modules) -----
 echo "  source ..."
@@ -30,9 +33,28 @@ git -C "$REPO" archive --format=tar HEAD | (cd "$OUT/source" && tar xf -)
 # --- 2 · the documents ------------------------------------------------------
 echo "  documents ..."
 cp "$REPO"/docs/binder/pdf/*.pdf        "$OUT/documents/pdf/"      2>/dev/null || true
-cp "$REPO"/docs/binder/word/*.docx      "$OUT/documents/word/"     2>/dev/null || true
 cp "$REPO"/docs/binder/*.md             "$OUT/documents/markdown/" 2>/dev/null || true
 cp -R "$REPO"/docs/binder/figures       "$OUT/documents/markdown/" 2>/dev/null || true
+cp "$REPO"/docs/latex/*.zip             "$OUT/documents/latex/"    2>/dev/null || true
+
+# The Word copy is only shipped when it is at least as new as the binder PDF.
+# A stale .docx beside a current PDF is worse than no .docx at all: a reader
+# cannot tell which one is authoritative.
+NEWEST_PDF="$(ls -t "$REPO"/docs/binder/pdf/*.pdf 2>/dev/null | head -1 || true)"
+STALE_WORD=0
+for w in "$REPO"/docs/binder/word/*.docx; do
+  [ -e "$w" ] || continue
+  if [ -n "$NEWEST_PDF" ] && [ "$w" -ot "$NEWEST_PDF" ]; then
+    STALE_WORD=1
+  else
+    cp "$w" "$OUT/documents/word/"
+  fi
+done
+if [ "$STALE_WORD" = "1" ]; then
+  rmdir "$OUT/documents/word" 2>/dev/null || true
+  echo "    note: the Word copy is older than the binder PDF, so it was left off." >&2
+  echo "          Regenerate it, or ship the PDF alone." >&2
+fi
 
 # --- 3 · presentation material ----------------------------------------------
 echo "  presentation ..."
@@ -53,9 +75,21 @@ WHAT IS ON THIS DRIVE
 --------------------------------------------------------------------------
 
   source/        The complete source, 16,787 lines across 93 files.
-  documents/     Every document, as PDF, as Word, and as Markdown.
-                 RxOnHand-Binder is the whole binder in one file.
+  documents/     pdf/       the whole binder in one file
+                 markdown/  the same ten documents as plain text, with figures
+                 latex/     the LaTeX project the binder is built from
   presentation/  The slide deck and the demonstration script.
+
+  The binder holds, in order:
+
+      I    Team Organization             VI    User Manual
+      II   Requirements Specification    VII   Final Project Evaluation
+      III  Use Case Realization          VIII  Demonstration Material
+      IV   Design Specification          IX    Source Code Index
+      V    Test and Evaluation Plan      X     Core Source Listing
+
+  Document IX indexes every file on this drive with its line count and a
+  reading order.  Document X prints the eight modules that carry the logic.
 
 --------------------------------------------------------------------------
 LOADING AND RUNNING THE SYSTEM

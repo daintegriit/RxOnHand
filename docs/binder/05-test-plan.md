@@ -3,20 +3,20 @@
 <div class="cover-title">Test and Evaluation Plan</div>
 <div class="cover-rule"></div>
 <div class="cover-meta">
-<p><strong>Project</strong> &mdash; RxOnHand: An AI-Driven Pharmaceutical Real-Time Inventory and Customer Information System</p>
-<p><strong>Team</strong> &mdash; RxOnHand</p>
-<p><strong>Course</strong> &mdash; CMPT/CSIT 515, Software Engineering &amp; Reliability, Fall 2026</p>
-<p><strong>Instructor</strong> &mdash; Dr. H. A. Johnson</p>
-<p><strong>Institution</strong> &mdash; Montclair State University</p>
-<p><strong>Milestone</strong> &mdash; Weeks 10 and 11, due 12 and 19 November 2026</p>
-<p><strong>Contributors to this document</strong> &mdash; Darryl Carpenter (author and editor)</p>
+<p><strong>Project</strong>: RxOnHand: An AI-Driven Pharmaceutical Real-Time Inventory and Customer Information System</p>
+<p><strong>Team</strong>: RxOnHand</p>
+<p><strong>Course</strong>: CMPT/CSIT 515, Software Engineering &amp; Reliability, Fall 2026</p>
+<p><strong>Instructor</strong>: Dr. H. A. Johnson</p>
+<p><strong>Institution</strong>: Montclair State University</p>
+<p><strong>Milestone</strong>: Weeks 10 and 11, due 12 and 19 November 2026</p>
+<p><strong>Contributors to this document</strong>: Darryl Carpenter (author and editor)</p>
 </div>
 </div>
 
 > **Note on the form of this document.** It is both the test plan and the
 > transcript of its execution, as the final submission requires. Where a section
 > describes what was planned, it says so; where it reports what happened, it
-> reports it &mdash; including where the two differ. Section 5 records the
+> reports it, including where the two differ. Section 5 records the
 > deviations without rewriting the plan to match the outcome.
 
 ## Contents
@@ -37,14 +37,14 @@
 
 ---
 
-# Part A — Introduction
+# Part A, Introduction
 
 ## 1. Objectives and success criteria
 
 ### 1.1 Overall objective
 
 To establish, by evidence rather than by assertion, that RxOnHand behaves as its
-specification says it does — and in particular that **it never reports a check it
+specification says it does, and in particular that **it never reports a check it
 could not perform as a check that passed.**
 
 That second clause is the project's governing rule, and it is the reason this test
@@ -59,7 +59,7 @@ identical on screen.
 The system is considered acceptable when all five hold:
 
 | # | Criterion | Measure |
-|---|---|---|
+| --- | ---------------------------------- | ---------------------------------- |
 | **S1** | Every module has unit tests covering its stated pre- and post-conditions | Each module in the design document has a corresponding test file |
 | **S2** | The ledger invariant holds after arbitrary operation sequences | `Batch.quantity_on_hand == Σ InventoryTxn.quantity_delta` asserted directly |
 | **S3** | Every role restriction is enforced in the service layer, proven by a test that bypasses the interface | A denial test exists for each restricted operation |
@@ -72,7 +72,7 @@ and §7 entries T13, T14, T15 and T21 are where it is demonstrated.
 ### 1.3 Criteria per stage
 
 | Stage | Objective | Success criterion |
-|---|---|---|
+| -------- | -------------------------------- | -------------------------------- |
 | **Unit** | Each module correct in isolation | All unit tests pass; pre- and post-conditions from the design document are asserted |
 | **Integration** | Module boundaries behave as contracted | Cross-module tests pass against a real database, not mocks |
 | **Functional** | User-visible workflows complete end to end | Each use case in §12 of the design document is exercised |
@@ -95,7 +95,7 @@ beneath it is passing.
 ### 2.2 Test groups, order and ownership
 
 | # | Group | Tier | Tests | Completed | Responsible |
-|---|---|---|---|---|---|
+| --- | ----------------------------------- | --- | ---- | ------- | ------------------- |
 | T1 | Inventory ledger and FEFO | 1 | 9 | Dec 8 | D. Carpenter |
 | T2 | UTC date handling | 1 | 3 | Dec 9 | D. Carpenter |
 | T3 | NDC and lot normalisation | 1 | 13 | Dec 8 | D. Carpenter |
@@ -130,11 +130,11 @@ The four techniques the assignment requires, each mapped to at least one named
 module.
 
 | Technique | Primary module | Also applied to |
-|---|---|---|
-| **Walkthrough** | `services/fills.py` — the state machine, read line by line against the transition diagram | `api/routes/public.py`, `ai/queries.py` |
-| **Extensive logic testing** | `services/allergy.py` — every path through the four-state resolution | `services/fills.py`, `services/inventory.py` |
-| **Input/output testing** | `services/reference_data.py` — real federal payloads in, parsed entities out | `services/ndc.py`, `api/routes/public.py` |
-| **Verification** | `services/inventory.py` — the ledger invariant asserted as a property after arbitrary operation sequences | `services/ratelimit.py` (memory bound) |
+| --------------- | --------------------------------- | ------------------------ |
+| **Walkthrough** | `services/fills.py`, the state machine, read line by line against the transition diagram | `api/routes/public.py`, `ai/queries.py` |
+| **Extensive logic testing** | `services/allergy.py`, every path through the four-state resolution | `services/fills.py`, `services/inventory.py` |
+| **Input/output testing** | `services/reference_data.py`, real federal payloads in, parsed entities out | `services/ndc.py`, `api/routes/public.py` |
+| **Verification** | `services/inventory.py`, the ledger invariant asserted as a property after arbitrary operation sequences | `services/ratelimit.py` (memory bound) |
 
 Each is described with its evidence in §8.
 
@@ -196,7 +196,7 @@ a judgment call.
 ### 5.1 Planned versus actual
 
 | Milestone | Planned | Actual |
-|---|---|---|
+| ------------------- | -------------------- | --------------------------------- |
 | Initial test plan draft | Week 10 (Nov 12) | Consolidated into this document |
 | Final test plan | Week 11 (Nov 19) | Consolidated into this document |
 | Unit tests | Through implementation | Written alongside each module, as planned |
@@ -207,7 +207,7 @@ a judgment call.
 ### 5.2 The deviation, stated plainly
 
 **The test plan document was produced at the end of the project rather than in weeks
-10 and 11.** The *testing* was not — tests were written alongside the code they cover
+10 and 11.** The *testing* was not, tests were written alongside the code they cover
 throughout, in the same sitting as the feature, and the bottom-up integration order
 was followed as described. But the document consolidating them came late.
 
@@ -229,7 +229,7 @@ reason is in §6.
 ---
 ---
 
-# Part B — Discussion
+# Part B, Discussion
 
 ## 6. Defence of the integration plan
 
@@ -247,7 +247,7 @@ makes the purchasing logic correct or incorrect.
 **The foundation tier is the most reused.** `services/inventory.py` is called by
 fills, purchasing, recall and the public lookup. A defect there appears as four
 unrelated symptoms in four modules. Testing it first and thoroughly means that when
-a fill test fails, the fault is in `fills.py` — because everything underneath is
+a fill test fails, the fault is in `fills.py`, because everything underneath is
 already covered.
 
 **The foundation tier has no dependencies of its own.** `inventory.py` imports only
@@ -259,8 +259,8 @@ integration rather than testing the fidelity of mocks.
 
 ### 6.2 Why not top-down
 
-Top-down would require stubbing the inventory ledger — the single most consequential
-component — for most of the project. The stub would encode my assumptions about FEFO
+Top-down would require stubbing the inventory ledger, the single most consequential
+component, for most of the project. The stub would encode my assumptions about FEFO
 behaviour and partial dispensing, and the tests above it would verify agreement with
 those assumptions rather than with reality. The defects this suite actually caught in
 the fill workflow were all disagreements between what the caller expected of a
@@ -275,7 +275,7 @@ is at fault.
 
 ### 6.4 The cost of this choice, admitted
 
-The interface sits at tier 4 and was therefore integrated late — on the final working
+The interface sits at tier 4 and was therefore integrated late, on the final working
 day. Several visual defects that had existed for some time surfaced at once (D5 in
 §11). A top-down skeleton with stubbed data would have surfaced them a week earlier.
 
@@ -296,7 +296,7 @@ the suite, so each entry is traceable to code.
 
 ---
 
-### T1 — Inventory ledger and FEFO picking
+### T1, Inventory ledger and FEFO picking
 
 **Module:** `services/inventory.py` · **Tier:** 1 · **Technique:** verification,
 logic testing · **Cases:** 9
@@ -314,7 +314,7 @@ never picked.
 - `test_dispense_splits_across_lots_when_one_is_short`
 - `test_quarantined_lots_are_excluded`
 - `test_expired_lots_are_never_picked_or_counted`
-- `test_ledger_balances_against_on_hand` — **the invariant test**
+- `test_ledger_balances_against_on_hand`, **the invariant test**
 - `test_dispense_refuses_to_go_negative`
 - `test_stock_does_not_leak_between_stores`
 - `test_store_price_overrides_the_catalog_price`
@@ -325,7 +325,7 @@ defect. The fifth is the project's one genuine invariant check.
 
 ---
 
-### T2 — UTC date handling
+### T2, UTC date handling
 
 **Module:** `models.today()` · **Tier:** 1 · **Technique:** logic testing ·
 **Cases:** 3
@@ -340,7 +340,7 @@ west of UTC during the hours when local and UTC dates differ.
 
 - `test_today_is_the_utc_date_whatever_the_machine_thinks`
 - `test_todays_date_and_the_written_timestamp_agree`
-- `test_the_local_date_is_what_used_to_break_it` — the regression
+- `test_the_local_date_is_what_used_to_break_it`, the regression
 
 **Why these.** This group exists because of defect D1 (§11). The tests force
 timezones with `TZ` and `tzset()` rather than waiting for the evening to come round
@@ -349,7 +349,7 @@ again, so the regression is reproducible at any hour. A test that only fails aft
 
 ---
 
-### T3 — NDC and lot-code normalisation
+### T3, NDC and lot-code normalisation
 
 **Module:** `services/ndc.py` · **Tier:** 1 · **Technique:** input/output testing ·
 **Cases:** 13
@@ -376,7 +376,7 @@ that real lot codes are found would leave both failure modes untested.
 
 ---
 
-### T4 — Fill state machine and separation of duties
+### T4, Fill state machine and separation of duties
 
 **Module:** `services/fills.py` · **Tier:** 2 · **Technique:** walkthrough, logic
 testing · **Cases:** 10
@@ -391,7 +391,7 @@ self-check.
 **Representative cases**
 
 - `test_full_path_queue_to_pickup`
-- `test_queueing_a_fill_moves_no_stock` — commitment timing
+- `test_queueing_a_fill_moves_no_stock`, commitment timing
 - `test_a_technician_cannot_verify`
 - `test_the_person_who_pulled_cannot_verify_their_own_fill`
 - `test_stock_cannot_be_handed_over_before_verification`
@@ -404,7 +404,7 @@ button is hidden.
 
 ---
 
-### T5 — Partial fills, owed balances and refill limits
+### T5, Partial fills, owed balances and refill limits
 
 **Module:** `services/fills.py` · **Tier:** 2 · **Technique:** logic testing ·
 **Cases:** 7
@@ -428,11 +428,11 @@ permits exactly three fills, including under concurrent queueing.
 
 **Why these.** The refill accounting is the subtlest logic in the module: the owed
 balance must not consume a refill, because the customer has not received a second
-dispensing — they have received half of the first.
+dispensing; they have received half of the first.
 
 ---
 
-### T6 — Cancellation, return-to-lot and demand exclusion
+### T6, Cancellation, return-to-lot and demand exclusion
 
 **Module:** `services/fills.py` · **Tier:** 2 · **Technique:** logic testing,
 verification · **Cases:** 5
@@ -457,7 +457,7 @@ exposed defect D1.
 
 ---
 
-### T7 — Reorder suggestions
+### T7, Reorder suggestions
 
 **Module:** `services/purchasing.py` · **Tier:** 2 · **Technique:** logic testing ·
 **Cases:** 3
@@ -479,7 +479,7 @@ why they were passing for the wrong reason.
 
 ---
 
-### T8 — Purchase order lifecycle and receipt validation
+### T8, Purchase order lifecycle and receipt validation
 
 **Module:** `services/purchasing.py` · **Tier:** 2 · **Technique:** logic testing,
 input/output testing · **Cases:** 10
@@ -507,7 +507,7 @@ makes that assumption safe.
 
 ---
 
-### T9 — Hold-release discrimination
+### T9, Hold-release discrimination
 
 **Module:** `services/purchasing.py` → `services/fills.py` · **Tier:** 2 ·
 **Technique:** logic testing · **Cases:** 2
@@ -530,7 +530,7 @@ two hold reasons are distinguished in the data model.
 
 ---
 
-### T10 — Demand series construction
+### T10, Demand series construction
 
 **Module:** `ai/forecasting.py` · **Tier:** 2 · **Technique:** logic testing ·
 **Cases:** 4
@@ -555,7 +555,7 @@ defect D2.
 
 ---
 
-### T11 — Forecast backtest against the seasonal-naive baseline
+### T11, Forecast backtest against the seasonal-naive baseline
 
 **Module:** `ai/forecasting.py` · **Tier:** 2 · **Technique:** logic testing ·
 **Cases:** 3
@@ -579,7 +579,7 @@ confidence figure computed from nothing.
 
 ---
 
-### T12 — Allergy state resolution
+### T12, Allergy state resolution
 
 **Module:** `services/allergy.py` · **Tier:** 2 · **Technique:** extensive logic
 testing · **Cases:** 11
@@ -607,7 +607,7 @@ produced by their own conditions and never confused.
 **Why these.** This is the entry where the governing rule is tested most densely, and
 the reason for extensive path coverage rather than sampling: the states differ by
 single conditions, and the failure mode is silent. The last two cases are the sharp
-pair — an explicit *no known drug allergies* reads as clear, while an empty record
+pair, an explicit *no known drug allergies* reads as clear, while an empty record
 does not, because one is information and the other is its absence.
 
 This entry grew out of defect D3 (§11), where two genuinely different situations were
@@ -615,7 +615,7 @@ being reported with the same words.
 
 ---
 
-### T13 — Adherence and duplicate therapy
+### T13, Adherence and duplicate therapy
 
 **Module:** `ai/clinical.py` · **Tier:** 2 · **Technique:** logic testing ·
 **Cases:** 14
@@ -638,12 +638,12 @@ early refills do not inflate it; missing days-supply yields no verdict.
 **Why these.** The fifth is the governing rule again: zero is a claim about a
 patient's behaviour, `None` is a statement about the data, and reporting the first
 when you mean the second defames a patient to their pharmacist. The sixth is a
-consistency test across two surfaces that compute from the same source — the class of
+consistency test across two surfaces that compute from the same source, the class of
 defect where two screens disagree and both look plausible.
 
 ---
 
-### T14 — Recall matching and quarantine
+### T14, Recall matching and quarantine
 
 **Module:** `ai/recall.py` · **Tier:** 2 · **Technique:** logic testing,
 input/output testing · **Cases:** 13
@@ -670,12 +670,12 @@ error is never reported as zero recalls.
 
 **Why these.** The fifth is the governing rule's clearest single test: a notice the
 parser cannot read must produce an alert for a human, not a quarantine and not
-silence. The second confirms the quarantine actually reaches the picking logic —
+silence. The second confirms the quarantine actually reaches the picking logic,
 a flag that nothing honours is decoration.
 
 ---
 
-### T15 — Alert de-duplication
+### T15, Alert de-duplication
 
 **Module:** `services/alerts.py` · **Tier:** 2 · **Technique:** logic testing ·
 **Cases:** 3
@@ -697,7 +697,7 @@ boundary agreement that §11 shows this project got wrong elsewhere.
 
 ---
 
-### T16 — Federal reference data parsing
+### T16, Federal reference data parsing
 
 **Module:** `services/reference_data.py` · **Tier:** 2 · **Technique:**
 input/output testing · **Cases:** 32
@@ -732,7 +732,7 @@ entirely plausible in the database.
 
 ---
 
-### T17 — NADAC catalogue discovery
+### T17, NADAC catalogue discovery
 
 **Module:** `import_nadac.py` · **Tier:** 2 · **Technique:** input/output testing ·
 **Cases:** 9
@@ -759,7 +759,7 @@ error.
 
 ---
 
-### T18 — Authentication, token typing and production configuration
+### T18, Authentication, token typing and production configuration
 
 **Module:** `api/routes/auth.py`, `core/config.py` · **Tier:** 3 · **Technique:**
 logic testing · **Cases:** 18
@@ -788,12 +788,12 @@ settings refuse the development signing key, a short key, a CORS wildcard and SQ
 introduce and catastrophic: a long-lived refresh token accepted as an access token
 defeats the point of short access-token lifetimes. The sixth prevents a timing oracle
 that would reveal which email addresses exist. The configuration tests are a startup
-guard: the class of mistake they prevent — shipping with the development key — is
+guard: the class of mistake they prevent, shipping with the development key, is
 made by tired people on deployment day.
 
 ---
 
-### T19 — Rate limiting and caller identity
+### T19, Rate limiting and caller identity
 
 **Module:** `services/ratelimit.py` · **Tier:** 3 · **Technique:** verification,
 logic testing · **Cases:** 10
@@ -819,12 +819,12 @@ callers and a flood of active ones.
 **Why these.** The memory-bound cases are property assertions rather than example
 tests, which is why this entry is also listed under verification: the claim is about
 all inputs, not a chosen one. A rate limiter that allocates per distinct caller is
-itself a denial-of-service vector, and the second of the pair is the harder case —
+itself a denial-of-service vector, and the second of the pair is the harder case,
 bounding memory when eviction cannot help because every caller is live.
 
 ---
 
-### T20 — Public lookup restrictions
+### T20, Public lookup restrictions
 
 **Module:** `api/routes/public.py`, `services/geo.py` · **Tier:** 3 · **Technique:**
 input/output testing · **Cases:** 14
@@ -851,12 +851,12 @@ price shows no price rather than zero.
 **Why these.** The second through fourth are defect D5's regression set: real mode
 was falling back to the invented chain name for stores lacking registry provenance,
 which put a seeded branch and a seeded phone number at the top of a list labelled
-*real data*. The sixth is the governing rule applied to money — an unpriced drug
+*real data*. The sixth is the governing rule applied to money, an unpriced drug
 showing $0.00 is a false claim about a price, not a missing one.
 
 ---
 
-### T21 — Assistant whitelist, role scoping and PHI containment
+### T21, Assistant whitelist, role scoping and PHI containment
 
 **Module:** `ai/queries.py`, `ai/assistant.py` · **Tier:** 5 · **Technique:**
 extensive logic testing · **Cases:** 23
@@ -889,7 +889,7 @@ row.
 **Why these.** This is a security boundary, so the entry is adversarial rather than
 illustrative: every case asks what happens when the planner misbehaves, not what
 happens when it behaves. `test_an_unknown_parameter_is_refused_not_ignored` is the
-important distinction — silently ignoring an unexpected parameter is the permissive
+important distinction, silently ignoring an unexpected parameter is the permissive
 failure that makes injection possible. `test_a_refused_query_reads_nothing` confirms
 that denial happens before execution rather than being a filter on results. And
 `test_a_stock_query_writes_no_audit_row` is the negative half of the audit pair:
@@ -903,7 +903,7 @@ an audit log that records everything records nothing useful.
 
 **Applied to:** `services/fills.py`, `api/routes/public.py`, `ai/queries.py`.
 
-The method: read the module line by line against its written specification —
+The method: read the module line by line against its written specification,
 for `fills.py`, the transition diagram in §12 of the design document; for
 `public.py`, the three invariants stated as prose at the top of the file; for
 `queries.py`, the four-step execution order (validate, authorise, audit, execute).
@@ -914,9 +914,9 @@ still leaves a record of the attempt. No test would have suggested that; it came
 reading the order of operations and asking what happens if the fourth step throws.
 
 **The honest limitation.** A walkthrough is defined as a review by someone other than
-the author. Working alone, I could not have one. What I did instead — reading the
+the author. Working alone, I could not have one. What I did instead, reading the
 code against a specification written earlier, which is at least a different artifact
-from the code — is weaker, and the defect record in §11 shows where the weakness
+from the code, is weaker, and the defect record in §11 shows where the weakness
 told: four of seven defects sat at module boundaries, which is precisely what a
 second reader catches. §10 addresses this directly.
 
@@ -926,8 +926,8 @@ second reader catches. §10 addresses this directly.
 `services/fills.py` (T4–T6).
 
 Path coverage rather than example coverage. `allergy.py` resolves to four states by
-combinations of three conditions — are there conflicts, is anything uninterpreted,
-was anything examined — and the eleven cases in T12 exercise every reachable
+combinations of three conditions, are there conflicts, is anything uninterpreted,
+was anything examined, and the eleven cases in T12 exercise every reachable
 combination, including the two that differ only by whether an empty record counts as
 having been checked.
 
@@ -942,7 +942,7 @@ to reveal them.
 `api/routes/public.py` (T20), `import_nadac.py` (T17).
 
 Black-box: real payloads in, expected entities out, with no reference to internals.
-Fixtures are real NPPES, openFDA and CMS response shapes, including the awkward ones —
+Fixtures are real NPPES, openFDA and CMS response shapes, including the awkward ones,
 a business name typed into a street line, a strength with a per-unit suffix, a
 distribution entry missing its media type, a two-segment NDC where the code expects
 three.
@@ -955,13 +955,13 @@ and the only way to test that is to feed it what actually arrives.
 
 **Applied to:** `services/inventory.py` (T1), `services/ratelimit.py` (T19).
 
-Not formal verification — no proof assistant is involved — but property assertion,
+Not formal verification, no proof assistant is involved, but property assertion,
 which is the strongest claim this project supports.
 
 The ledger invariant is stated as a property over all operation sequences:
 
 ```
-∀ batches b:  b.quantity_on_hand = Σ { t.quantity_delta : t ∈ InventoryTxn, t.batch = b }
+for all  batches b:  b.quantity_on_hand = sum { t.quantity_delta : t  in  InventoryTxn, t.batch = b }
 ```
 
 `test_ledger_balances_against_on_hand` asserts it directly after a sequence of
@@ -969,16 +969,16 @@ receipts, dispenses, returns and write-offs, rather than checking a particular
 expected number. The distinction matters: an example test confirms one outcome, a
 property test confirms a relationship that must hold whatever the inputs were.
 
-The rate limiter's memory bound is asserted the same way — the claim is "bounded for
+The rate limiter's memory bound is asserted the same way; the claim is "bounded for
 all caller floods", and both the distinct-caller and all-active cases assert the
 bound rather than a count.
 
 ### 8.5 The technique that is missing
 
-**No automated testing of the visual layer.** Every defect in D7 (§11) — text the
+**No automated testing of the visual layer.** Every defect in D7 (§11), text the
 same colour as its background, a label clipped by an overflow rule, a badge stretched
 by a flex rule, an element positioned off-screen at wide viewports, a fill queue
-shipped with no CSS at all for several of its classes — passed the build and passed
+shipped with no CSS at all for several of its classes, passed the build and passed
 the entire suite.
 
 They were found by loading the page and looking at it. That is a legitimate technique
@@ -1018,9 +1018,9 @@ immediately rather than becoming flaky.
 ### 9.4 Regression policy
 
 Every defect in §11 that occurred in a testable layer has a test that fails against
-the old code. The tests are named after the cause rather than the symptom —
+the old code. The tests are named after the cause rather than the symptom,
 `test_the_local_date_is_what_used_to_break_it`,
-`test_an_explicit_end_of_today_still_excludes_the_day_in_progress` — so a reader
+`test_an_explicit_end_of_today_still_excludes_the_day_in_progress`, so a reader
 encountering them later can tell what they are protecting against.
 
 ---
@@ -1028,7 +1028,7 @@ encountering them later can tell what they are protecting against.
 ## 10. Responsibility assignment
 
 | Activity | Responsible |
-|---|---|
+| ----------------------------- | ------------------------------------------- |
 | Test plan design | D. Carpenter |
 | Unit tests, all modules | D. Carpenter |
 | Integration tests, all tiers | D. Carpenter |
@@ -1045,7 +1045,7 @@ that every section is reviewed by someone other than its author. Working alone, 
 second requirement cannot be met, and its absence is visible in the defect record:
 four of the seven defects in §11 sat at module boundaries, which is exactly the class
 a second reader catches in seconds. The NPI unpacking defect (D-minor, §11) is the
-clearest example — `for (npi,) in session.exec(select(Store.npi))` attempts to
+clearest example, `for (npi,) in session.exec(select(Store.npi))` attempts to
 destructure a string, and it survived only because it had never run against a
 populated table. Thirty seconds of another person's attention would have ended it.
 
@@ -1071,7 +1071,7 @@ $ make test
 216 test functions, 262 cases, 17 files, all passing at submission.
 
 | Group | Tests | Result |
-|---|---|---|
+| ---------------------------------------------------- | --------- | ----------- |
 | T1 Inventory ledger and FEFO | 9 | Pass |
 | T2 UTC date handling | 3 | Pass |
 | T3 NDC and lot normalisation | 13 | Pass |
@@ -1094,7 +1094,7 @@ Seven defects worth recording, with what caught each and what now prevents it.
 
 ---
 
-**D1 — Local date used where UTC was meant**
+**D1, Local date used where UTC was meant**
 *Caught by:* `test_a_cancelled_fill_is_excluded_from_demand_history`, failing at
 23:25 Eastern.
 *Cause:* `date.today()` returns the machine's local date; every timestamp in the
@@ -1108,7 +1108,7 @@ most dangerous possible appearance for a defect to have.
 
 ---
 
-**D2 — A test passing for the wrong reason**
+**D2, A test passing for the wrong reason**
 *Caught by:* two purchasing tests returning zero suggestions.
 *Cause:* the demand series ended `[10, 10, 10, 0, 0]`. The trailing zeros were the
 day in progress plus a day lost to D1. Holt's method reads a trailing run of zeros as
@@ -1118,13 +1118,13 @@ trailing zero, 14.4 with two, 6.5 with three.
 *Prevented by:* T10, which pins the clamp including when today's date is passed
 explicitly.
 *Note:* **the test had been passing on 25.3 against a threshold of 20.** It was always
-one quiet day from failing and never said so. The sensitivity itself — 40 → 25.3 from
-a single genuine zero-demand day — is documented as a known weakness in §9.4 of the
+one quiet day from failing and never said so. The sensitivity itself, 40 → 25.3 from
+a single genuine zero-demand day, is documented as a known weakness in §9.4 of the
 design document and in the Final Project Evaluation. It is not fixed.
 
 ---
 
-**D3 — Two different findings reported with the same words**
+**D3, Two different findings reported with the same words**
 *Caught by:* reading the allergy module against the specification.
 *Cause:* "allergy not verified" was being used both for *checked and nothing found*
 and for *could not interpret this record*. A clinical difference reported as the same
@@ -1135,9 +1135,9 @@ examined.
 
 ---
 
-**D4 — Business names in street addresses**
+**D4, Business names in street addresses**
 *Caught by:* visual inspection of imported NPPES records.
-*Cause:* NPPES address line 1 sometimes contains the business name —
+*Cause:* NPPES address line 1 sometimes contains the business name,
 `"101 RX Pharmacy Inc, 9718 101ST Ave"`. Displaying it put a real pharmacy's name
 above an invented price.
 *Fix:* `_strip_business_name`, with uncleanable records dropped from the import.
@@ -1148,7 +1148,7 @@ comma is **not** mistaken for a business name.
 
 ---
 
-**D5 — Invented data under a real heading**
+**D5, Invented data under a real heading**
 *Caught by:* looking at the running application.
 *Cause:* `store_identity` fell back to the invented chain name for stores lacking
 registry provenance, placing a seeded branch and a seeded phone number at the top of
@@ -1159,7 +1159,7 @@ demonstration stores.
 
 ---
 
-**D6 — A fabricated URL**
+**D6, A fabricated URL**
 *Caught by:* a 404 on the importer's first run.
 *Cause:* the importer was written against a plausible-looking undated "latest" NADAC
 URL. CMS publishes only dated files. The address was constructed by pattern rather
@@ -1169,18 +1169,18 @@ URL from the result.
 *Prevented by:* T17, including the guard that a near miss returns no match rather
 than a wrong year.
 *Note:* recorded in full in the Final Project Evaluation. A URL you constructed is a
-hypothesis, not an address — and the same is true of an API signature, a field name
+hypothesis, not an address, and the same is true of an API signature, a field name
 or a CSV column header.
 
 ---
 
-**D7 — The visual layer, collectively**
+**D7, The visual layer, collectively**
 *Caught by:* loading the page.
 *Cause:* various. Dark text on a dark rail. A lead-time marker label clipped by
 `overflow: hidden`. A gradient positioned off the edge of wide viewports. A badge
 stretched across a card by a flex rule. The fill queue shipped with no CSS at all for
 several referenced classes. And the project rename, performed by careful
-search-and-replace, missing the wordmark in the page header — because it is split
+search-and-replace, missing the wordmark in the page header, because it is split
 across elements as `Rx<span>OnHand</span>`, so the old name was never a contiguous
 string in the file, and the verification grep searched for the same absent string and
 came back clean.
@@ -1191,7 +1191,7 @@ observation.
 
 ---
 
-**D-minor — The NPI lookup that only worked on an empty table**
+**D-minor, The NPI lookup that only worked on an empty table**
 *Cause:* `for (npi,) in session.exec(select(Store.npi))` attempted to destructure a
 string into a one-tuple. It had never failed because it had never run against a
 populated table.
@@ -1203,7 +1203,7 @@ once the table has data in it; and I caught it by accident.
 ### 11.3 Defect distribution
 
 | Location | Count |
-|---|---|
+| ------------------------------------------------------------- | ----------- |
 | Module boundary (interface contract) | 4 |
 | Within a single module | 1 |
 | Visual layer (untestable by this suite) | 1 group |
@@ -1211,7 +1211,7 @@ once the table has data in it; and I caught it by accident.
 
 **The concentration at boundaries is the headline finding of this test plan.** Both
 sides of each boundary were individually defensible; the contract between them was
-never written down. §10 of the design document — the interface contracts table — was
+never written down. §10 of the design document, the interface contracts table, was
 written in response, and it is the direct product of this defect record.
 
 ### 11.4 Performance evaluation
@@ -1229,7 +1229,7 @@ Evaluation records the same gap.
 ### 11.5 Acceptance test
 
 The Week 14 demonstration, December 10, 2026. Scripted in `docs/DEMO.md`, which
-includes a table of six error conditions prepared for audience-chosen inputs — the
+includes a table of six error conditions prepared for audience-chosen inputs, the
 brief invites the audience to choose, and the system's behaviour on unexpected input
 is the part of it most worth showing.
 

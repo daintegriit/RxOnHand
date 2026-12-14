@@ -3,13 +3,13 @@
 <div class="cover-title">Demonstration Material</div>
 <div class="cover-rule"></div>
 <div class="cover-meta">
-<p><strong>Project</strong> &mdash; RxOnHand: An AI-Driven Pharmaceutical Real-Time Inventory and Customer Information System</p>
-<p><strong>Team</strong> &mdash; RxOnHand</p>
-<p><strong>Course</strong> &mdash; CMPT/CSIT 515, Software Engineering &amp; Reliability, Fall 2026</p>
-<p><strong>Instructor</strong> &mdash; Dr. H. A. Johnson</p>
-<p><strong>Institution</strong> &mdash; Montclair State University</p>
-<p><strong>Milestone</strong> &mdash; Week 14, presented 10 December 2026</p>
-<p><strong>Contributors to this document</strong> &mdash; Darryl Carpenter (author and editor)</p>
+<p><strong>Project</strong>: RxOnHand: An AI-Driven Pharmaceutical Real-Time Inventory and Customer Information System</p>
+<p><strong>Team</strong>: RxOnHand</p>
+<p><strong>Course</strong>: CMPT/CSIT 515, Software Engineering &amp; Reliability, Fall 2026</p>
+<p><strong>Instructor</strong>: Dr. H. A. Johnson</p>
+<p><strong>Institution</strong>: Montclair State University</p>
+<p><strong>Milestone</strong>: Week 14, presented 10 December 2026</p>
+<p><strong>Contributors to this document</strong>: Darryl Carpenter (author and editor)</p>
 </div>
 </div>
 
@@ -43,8 +43,8 @@ make up                 # the whole stack on http://localhost:8080
 
 Two browser tabs:
 
-1. `http://localhost:8080/` — the customer lookup, logged out
-2. `http://localhost:8080/staff` — the console, signed in as
+1. `http://localhost:8080/`, the customer lookup, logged out
+2. `http://localhost:8080/staff`, the console, signed in as
    `pharmacist@rxonhand.local`
 
 Allow location when the customer page asks, or the distance sort has nothing
@@ -60,9 +60,9 @@ noticing the shelf is running low and ordering more. A reviewer should be
 able to see the loop close.
 
 | # | Minutes | Screen | The point being made |
-|---|---------|--------|----------------------|
+| --- | --------- | ------------- | ----------------------------------------------- |
 | 1 | 0:00–0:45 | — | What the system is and who uses it |
-| 2 | 0:45–3:00 | Customer lookup | Availability, price, distance — and the honesty switch |
+| 2 | 0:45–3:00 | Customer lookup | Availability, price, distance, and the honesty switch |
 | 3 | 3:00–5:00 | Runway | Days of supply against lead time |
 | 4 | 5:00–7:00 | Fill queue | FEFO picking, allergy checking, pharmacist verification |
 | 5 | 7:00–8:30 | Ordering | Forecast to purchase order to stock on the shelf |
@@ -77,12 +77,12 @@ Say, roughly:
 
 > RxOnHand is a pharmacy inventory and customer information system. Two kinds
 > of user: a pharmacist at a counter who needs to know what is on the shelf,
-> what expires soon, and what to reorder — and a customer who wants to know
+> what expires soon, and what to reorder, and a customer who wants to know
 > whether a medication is in stock nearby and what it costs before driving
 > over.
 >
 > The chain is twenty-four branches across New Jersey, New York and
-> Connecticut. The branch locations are real — they come from the federal
+> Connecticut. The branch locations are real, they come from the federal
 > NPPES registry. The drug catalogue is real, from the openFDA National Drug
 > Code directory. The prices are real, from the CMS National Average Drug
 > Acquisition Cost file. The inventory is simulated, and the system says so.
@@ -99,7 +99,7 @@ Point at, in order:
 
 - the nearest branch that actually has it, with distance in miles
 - the cash price per unit
-- the availability pill — in stock, limited, not in stock
+- the availability pill, in stock, limited, not in stock
 
 > Availability is deliberately a band rather than a number. A customer needs
 > to know whether it is worth driving over, not how deep the shelf is. Exact
@@ -115,7 +115,7 @@ Point at, in order:
 **Now flip the toggle to Real data.** This is the moment of the demo.
 
 > Same page, different facts. The pharmacy names are now the real operators
-> from the federal registry — 135 Jericho Pharmacy Corp, 106 Drugs Inc — at
+> from the federal registry, 135 Jericho Pharmacy Corp, 106 Drugs Inc, at
 > their real addresses with their real phone numbers. The price is the CMS
 > national average acquisition cost, labelled as what it is: what pharmacies
 > pay, not what they charge.
@@ -130,7 +130,7 @@ Point at, in order:
 > about a real business that somebody could act on.
 
 If asked why bother building both: the gap between the two modes is the
-honest answer to "why not just use real pharmacies" — everything the demo
+honest answer to "why not just use real pharmacies", everything the demo
 mode does that the real mode cannot is a feature that needs data no public
 source provides.
 
@@ -186,7 +186,7 @@ Find a card in **Needs a pharmacist** and press **Run checks**.
 > Allergy matching against the pharmacologic class openFDA publishes,
 > adherence by proportion of days covered, and duplicate therapy within a
 > class. Drug-drug interaction severity is deliberately absent, and every
-> result says so — an interaction checker built on an unvetted source is
+> result says so, an interaction checker built on an unvetted source is
 > worse than none, because a pharmacist told the system checks interactions
 > may stop checking them.
 
@@ -212,7 +212,7 @@ Press **Run checks now** on Runway, then open Alerts.
 > One call runs expiry projection, dispensing anomalies, transfer
 > suggestions and recall matching, and writes alerts. If the openFDA recall
 > feed is unreachable the result says recalls were not checked, rather than
-> reporting zero recalls — an outage must not read as a clean bill of health.
+> reporting zero recalls; an outage must not read as a clean bill of health.
 
 Open **Ask**.
 
@@ -220,7 +220,7 @@ Open **Ask**.
 > never sees the database: it names a query and supplies parameters, and the
 > server owns the query text, validates the parameters and checks the
 > caller's role. Patient queries need a pharmacist, are audited, and their
-> rows are never sent to the model — the pharmacist gets the table and
+> rows are never sent to the model; the pharmacist gets the table and
 > nobody gets prose about it.
 
 With no API key configured, the plain-language box is off and the queries
@@ -248,7 +248,7 @@ Close here. It is the strongest thing in the presentation.
 The brief invites the audience to choose inputs. These are safe to take:
 
 | Ask them to try | What happens |
-|---|---|
+| -------------------------------- | ---------------------------------------- |
 | A medication that does not exist | "No medication matches that name. Try the generic name." |
 | A controlled substance | Availability replaced by a referral to call the pharmacy |
 | Pull more units than are on the shelf | Partial fill: stock moves, the balance is recorded as owed, the card keeps a stripe |
@@ -274,7 +274,7 @@ the baseline on every series, and it says so.
 **What would it take to run this for a real pharmacy?**
 A dispensing-system integration for the inventory feed, a licensed clinical
 source before interaction checking could be switched on, and a HIPAA
-compliance programme — BAAs, audit retention, encryption at rest, access
+compliance programme, BAAs, audit retention, encryption at rest, access
 reviews. The audit log and the role scoping are in place; the rest is not.
 
 **Why solo?**

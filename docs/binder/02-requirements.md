@@ -3,28 +3,28 @@
 <div class="cover-title">Requirements<br>and Specification</div>
 <div class="cover-rule"></div>
 <div class="cover-meta">
-<p><strong>Project</strong> &mdash; RxOnHand: An AI-Driven Pharmaceutical Real-Time Inventory and Customer Information System</p>
-<p><strong>Team</strong> &mdash; RxOnHand</p>
-<p><strong>Course</strong> &mdash; CMPT/CSIT 515, Software Engineering &amp; Reliability, Fall 2026</p>
-<p><strong>Instructor</strong> &mdash; Dr. H. A. Johnson</p>
-<p><strong>Institution</strong> &mdash; Montclair State University</p>
-<p><strong>Milestone</strong> &mdash; Weeks 3 and 5, due 9 September and 1 October 2026</p>
-<p><strong>Contributors to this document</strong> &mdash; Darryl Carpenter (author and editor)</p>
+<p><strong>Project</strong>: RxOnHand: An AI-Driven Pharmaceutical Real-Time Inventory and Customer Information System</p>
+<p><strong>Team</strong>: RxOnHand</p>
+<p><strong>Course</strong>: CMPT/CSIT 515, Software Engineering &amp; Reliability, Fall 2026</p>
+<p><strong>Instructor</strong>: Dr. H. A. Johnson</p>
+<p><strong>Institution</strong>: Montclair State University</p>
+<p><strong>Milestone</strong>: Weeks 3 and 5, due 9 September and 1 October 2026</p>
+<p><strong>Contributors to this document</strong>: Darryl Carpenter (author and editor)</p>
 </div>
 </div>
 
 ## Contents
 
-- 1. Summary
-- 2. Requirements specification
+- 1. Summary, stakeholders and elicitation
+- 2. Functional requirements
 - 3. System user interactions
 - 4. Feasibility
-- 5. Performance, reliability and security goals
+- 5. Non-functional requirements
 - 6. Specification summary
 
 ---
 
-## 1. Summary
+## 1. Summary, stakeholders and elicitation
 
 ### What the system is
 
@@ -32,7 +32,7 @@ RxOnHand is a real-time pharmaceutical inventory and customer information system
 a small pharmacy chain. It tracks what is on the shelf at every branch, down to the
 individual manufacturing lot; it predicts what will run out and when; it manages the
 movement of a prescription from acceptance to collection; and it answers questions
-about all of it — both for the staff behind the counter and for the member of the
+about all of it, both for the staff behind the counter and for the member of the
 public standing in front of it.
 
 The name describes the central question the system exists to answer: *is this
@@ -53,19 +53,57 @@ reference data and cross-branch views.
 holds no session. They search for a medication and learn whether a nearby branch has
 it, what it costs, and how far away that branch is.
 
+### Stakeholders
+
+| Stakeholder | Interest in the system | Kind |
+| ------------------- | ------------------------------------ | ------------- |
+| Customer / patient | Wants to know whether a medication is in stock nearby, and what it costs, without telephoning each branch | Beneficiary |
+| Pharmacy technician | Operates the fill queue daily; carries the cost of any workflow the system makes slower | Operator |
+| Pharmacist | Personally accountable for every verification; needs the record to show who did what | Operator, accountable |
+| Pharmacy manager | Answerable for stock value, expiry write-off and audit readiness | Operator, procures |
+| Wholesaler / supplier | Receives orders; supplies lead times | External party |
+| Federal registries | NPPES, openFDA, CMS NADAC, Census geocoder; supply reference data and recall notices | External system |
+| Regulator | State board and DEA; constrains what may be shown about controlled substances | Constraining |
+| Course instructor | The client for this project: sets the requirements the deliverables are graded against | Client |
+| A customer seeking a controlled substance | Opposed in effect: wants availability the system deliberately refuses to publish | Negative |
+
+The negative stakeholder is recorded deliberately. A requirement that serves the
+customer in general conflicts with a requirement that protects a pharmacy from
+being targeted, and Section 2.4 resolves that conflict in favour of refusal.
+
+### How the requirements were elicited
+
+This project has no external client and no user population to interview, so the
+elicitation techniques that depend on one were not available: no interviews, no
+questionnaires, no focus groups, no user observation, no ethnography. Saying so
+is more useful than implying a consultation that did not happen.
+
+Four techniques were available and were used:
+
+| Technique | How it was applied here |
+| ------------------ | ---------------------------------------------------- |
+| Document study | Pharmacy practice rules, FEFO handling, DEA scheduling, and the published schemas of NPPES, openFDA, CMS NADAC and the Census geocoder |
+| Scenarios and use cases | Each workflow written as a use case with alternate flows before any code; the alternate flows are where most requirements were discovered |
+| Prototyping | Screens built and exercised against seeded data; several requirements, notably the owed-balance rule, surfaced only once a fill could actually be run |
+| The course brief | The deliverable list and milestone dates in Section 4 are requirements imposed by the client |
+
+The weakness this leaves is recorded rather than concealed: requirements derived
+from documents and prototypes have not been validated by anyone who fills
+prescriptions for a living. Section 6 states which requirements that affects.
+
 ### What needs it satisfies
 
 For the pharmacy, three needs that compound each other:
 
 **Knowing what is actually there.** A pharmacy's inventory figure is wrong the
 moment it is maintained as a number someone edits. RxOnHand derives it from an
-append-only ledger of physical events — receipts, dispenses, returns, adjustments,
-write-offs — so the figure on screen is a consequence of recorded movements rather
+append-only ledger of physical events, receipts, dispenses, returns, adjustments,
+write-offs, so the figure on screen is a consequence of recorded movements rather
 than an independent assertion that may or may not match the shelf.
 
 **Knowing what is about to stop being there.** Two different ways stock disappears:
 it sells, or it expires. The system projects both, per lot, and raises the two as
-distinct alerts because the responses differ — one calls for an order, the other for
+distinct alerts because the responses differ, one calls for an order, the other for
 a transfer or a write-off.
 
 **Knowing what to do about it.** A forecast that does not end in an action is
@@ -96,8 +134,8 @@ the corner, or whether the one four miles away is the better trip.
 
 ### Physical environment and interfacing systems
 
-The system is designed to run on a single modest Linux host — one virtual machine
-with 2 GB of memory is sufficient for a twelve-branch chain — or on a developer's
+The system is designed to run on a single modest Linux host, one virtual machine
+with 2 GB of memory is sufficient for a twelve-branch chain, or on a developer's
 laptop. The deployed configuration runs four containers behind a reverse proxy:
 PostgreSQL, Redis, the API process, and a static web server.
 
@@ -109,11 +147,11 @@ It interfaces with four external systems, all of them public federal data source
 all of them read-only:
 
 | System | Provides |
-|---|---|
+| ------------------- | ----------------------------------------------------- |
 | NPPES (CMS) | The national registry of healthcare providers, including pharmacies |
 | openFDA NDC Directory | Drug product records: names, strengths, forms, pharmacologic classes |
 | openFDA Enforcement | Recall notices, matched against held lots |
-| CMS NADAC | National Average Drug Acquisition Cost — weekly, per product |
+| CMS NADAC | National Average Drug Acquisition Cost, weekly, per product |
 | US Census Geocoder | Address-to-coordinate resolution for registry pharmacies |
 
 Optionally, the assistant connects to the Anthropic API for its natural-language
@@ -148,14 +186,14 @@ on and one that quietly converts ignorance into reassurance.
 
 ---
 
-## 2. Requirements specification
+## 2. Functional requirements
 
 ### 2.1 Product scope
 
 **The problem.** An independent pharmacy or small chain has three recurring, costly
 problems with inventory, and the three are connected.
 
-*Stockouts* send a customer away empty-handed and often permanently — someone who
+*Stockouts* send a customer away empty-handed and often permanently, someone who
 cannot collect a prescription today frequently transfers it elsewhere. *Expiry waste*
 destroys stock that was paid for, and is nearly invisible day to day because an
 expiring lot looks exactly like any other stock until the date passes. *Stranded
@@ -175,7 +213,7 @@ decision in this system, and a reader without pharmacy background needs them:
    be asked, including the one a recall asks.
 
 2. **A prescription is not a sale.** It is accepted, filled, checked by a pharmacist,
-   and then collected — or not collected, sometimes for weeks, sometimes never. The
+   and then collected, or not collected, sometimes for weeks, sometimes never. The
    moment stock leaves the shelf and the moment money changes hands are different
    moments, and so are the moment the prescription is accepted and the moment it is
    filled.
@@ -215,7 +253,7 @@ decision in this system, and a reader without pharmacy background needs them:
 - A fill workflow with seven states and enforced legal transitions
 - Separation of duties: the user who pulled stock cannot silently verify it
 - Partial fills with a tracked owed balance that requeues as its own fill
-- Two distinct hold reasons — stock and clinical — released by different events
+- Two distinct hold reasons, stock and clinical, released by different events
 - Cancellation that returns units to their original lot with the expiry travelling
   back, hands back the charged refill, and voids rather than deletes the dispense
   events
@@ -286,7 +324,7 @@ verification.
 
 **Pharmacy manager / administrator.** 30–60; business or pharmacy background. Thinks
 in money, waste and stockouts rather than in lots. **Design consequence:** the
-Runway screen opens with three figures — what runs out before an order can land, what
+Runway screen opens with three figures, what runs out before an order can land, what
 is inside two lead times, and how long until the soonest item is gone. Expiry risk is
 ranked by dollar value.
 
@@ -319,7 +357,7 @@ which bounds what the clinical checks can do.
 
 **Platform.** Python 3.12+ with FastAPI and SQLModel on the server; React 18 with
 TypeScript and Vite on the client; PostgreSQL in deployment and SQLite in tests;
-Redis for rate limiting. Schema changes go through Alembic migrations — after the
+Redis for rate limiting. Schema changes go through Alembic migrations, after the
 first migration landed, deleting the database stopped being an upgrade path.
 
 **Resource.** One developer, one semester, alongside a full course load. This is the
@@ -340,7 +378,7 @@ binding constraint on scope and is addressed in section 4.
 - Received stock has a readable lot number and expiry date. This is enforced rather
   than assumed: receiving requires both, because units lacking them cannot
   participate in FEFO picking, expiry projection or a recall
-- Dispense history is sufficient for forecasting — the seeder generates 330 days, and
+- Dispense history is sufficient for forecasting, the seeder generates 330 days, and
   the forecaster reports low confidence rather than refusing when history is thin
 - NDC codes in the openFDA directory are stable at the labeler-plus-product level,
   which is the key the system normalises to
@@ -348,7 +386,7 @@ binding constraint on scope and is addressed in section 4.
 **External dependencies**
 
 | Dependency | Failure behaviour |
-|---|---|
+| --------------------- | --------------------------------------------------- |
 | openFDA NDC directory | Import fails loudly; existing catalogue unaffected |
 | openFDA enforcement feed | Recall check reports *not checked* with the reason; **never** reports zero recalls |
 | CMS NADAC | Import fails with the years it searched named; existing prices unaffected |
@@ -396,9 +434,11 @@ and what the user sees in each case.
 #### Input: location permission
 
 - **Granted:** latitude and longitude from the browser; results ranked by distance.
-- **Denied or unavailable:** the search proceeds. Availability is reported; distance
-  is not. The page states that distances are unavailable without location rather
-  than silently omitting the column.
+- **Denied or unavailable:** the page says so and stops. No branch list is shown
+  until location is granted and the search retried. Every list this page produces is
+  ordered by distance, so an unranked list would invite the customer to read the
+  first branch as the nearest one, which is the error this refusal exists to
+  prevent.
 - **Never:** the system does not ask for, store or accept a typed address. The
   browser's coordinate is used for the request and not persisted.
 
@@ -410,7 +450,7 @@ Selecting a product issues an availability query at a 50-mile radius.
 
 ```
 Amoxicillin 500 mg capsule
-In stock at RxOnHand Clifton — 3.2 miles away
+In stock at RxOnHand Clifton -- 3.2 miles away
 $0.0421 per capsule (NADAC, effective 2026-12-01)
 
 Also at:
@@ -537,7 +577,7 @@ pickup*, and a separate *On hold* section showing each hold's reason.
 Computes the clinical checks for the fill and displays them:
 
 ```
-Allergy        CONFLICT — penicillin (established pharmacologic class)
+Allergy        CONFLICT -- penicillin (established pharmacologic class)
 Adherence      PDC 0.71 over 180 days
 Duplicate      None found
 
@@ -547,14 +587,14 @@ Drug interactions are not checked by this system. Verify them separately.
 Allergy resolves to exactly one of four states:
 
 | State | Meaning |
-|---|---|
+| -------------- | ---------------------------------------------------------- |
 | `conflict` | A recorded allergy matches this product's class |
 | `clear` | Something was checked **and** nothing was left uninterpreted |
 | `unknown` | At least one recorded allergy could not be interpreted as a drug class |
 | `none_on_file` | No allergies recorded for this customer |
 
-`clear` requires both conditions. An allergy term the system cannot map — a recorded
-"sulfa" entered in a form it does not recognise — produces `unknown`. Terms that are
+`clear` requires both conditions. An allergy term the system cannot map, a recorded
+"sulfa" entered in a form it does not recognise, produces `unknown`. Terms that are
 recognised but are not drug classes at all, such as latex or NKDA, are set aside
 explicitly and do not block a `clear` result.
 
@@ -600,8 +640,8 @@ Voided events remain in the audit trail and are excluded from demand history. A
 cancelled fill was never demand, and counting it would bias every forecast
 downstream.
 
-**Illegal transitions** — pulling an already-verified fill, verifying a cancelled one
-— are refused by the service layer with an explanatory message. The state machine is
+**Illegal transitions**, pulling an already-verified fill, verifying a cancelled one,
+are refused by the service layer with an explanatory message. The state machine is
 enforced in one place, not in each screen.
 
 ### 3.6 Inventory
@@ -641,7 +681,7 @@ nothing. **Submit** sends it and moves it to `submitted`.
 
 - **Missing lot or expiry:** refused with an explanation. Units without them cannot
   take part in FEFO picking, expiry projection or a recall, which makes them worse
-  than useless on the shelf — they occupy space while being untrackable.
+  than useless on the shelf; they occupy space while being untrackable.
 - **Expiry in the past:** refused.
 - **Quantity exceeding ordered:** refused, naming the quantity still outstanding on
   that line. A line can be received up to what was ordered and no further; a genuine
@@ -666,7 +706,7 @@ will not arrive; *Cancel* withdraws an order that has not shipped.
 Six kinds at three severities:
 
 | Kind | Raised when |
-|---|---|
+| ---------------------- | -------------------------------------------------- |
 | `stockout_risk` | Days of supply shorter than lead time |
 | `reorder_due` | Stock below reorder point |
 | `expiry_risk` | A lot will expire before it can reasonably sell |
@@ -679,7 +719,7 @@ existing unacknowledged alert rather than stacking copies, so repeated runs do n
 make the list unreadable.
 
 **Acknowledge** clears an alert. The same condition can raise it again on a later
-run — acknowledging means "seen", not "resolved".
+run, acknowledging means "seen", not "resolved".
 
 **Recall specifics.** A matched lot is quarantined automatically and becomes
 unpickable. A lot code that **cannot be parsed** against the notice raises an alert
@@ -695,7 +735,7 @@ Search by last name. Results carry allergies as a flag on the row itself, so a r
 cannot be opened without them being visible. Opening a customer shows fill history
 and active prescriptions.
 
-**Every access is written to the audit log** — who, which record, when — including
+**Every access is written to the audit log**, who, which record, when, including
 access through the assistant.
 
 ### 3.10 Ask
@@ -714,7 +754,7 @@ one crafted prompt away from being a data-exfiltration tool, whereas an assistan
 that can only call `stock_for_drug("amoxicillin")` is not.
 
 | Query | Returns | Restricted |
-|---|---|---|
+| ------------------------- | ------------------------------------ | ----------- |
 | `stock_for_drug` | On-hand and earliest expiry for a named drug | |
 | `expiring_within` | Lots expiring within N days by value at risk | |
 | `drugs_below_reorder_point` | Drugs under reorder point with suggested order | |
@@ -747,10 +787,10 @@ naming what the assistant can do, not a guess.
 
 ### 3.11 Sample transcripts
 
-#### Transcript A — a customer checks availability
+#### Transcript A, a customer checks availability
 
 ```
-                 RxOnHand — What do you need to pick up?
+                 RxOnHand -- What do you need to pick up?
 
   Search:  AMOXICILLIN
 
@@ -764,7 +804,7 @@ naming what the assistant can do, not a guess.
   Choose:  ALLOW
 
                  Amoxicillin 500 mg capsule
-                 In stock at RxOnHand Clifton — 3.2 miles away
+                 In stock at RxOnHand Clifton -- 3.2 miles away
                  $0.0421 per capsule (NADAC, effective 2026-12-01)
 
                  Also at:
@@ -778,15 +818,15 @@ naming what the assistant can do, not a guess.
                  Please call the branch.
 ```
 
-#### Transcript B — a technician and a pharmacist fill a prescription
+#### Transcript B, a technician and a pharmacist fill a prescription
 
 ```
   Sign in: TECH@RXONHAND.LOCAL / ********
 
-                 Demo system — every patient, prescription and fill below
+                 Demo system -- every patient, prescription and fill below
                  is synthetic. Not for clinical use.
 
-                 Runway — Clifton
+                 Runway -- Clifton
                  2  run out before an order lands
                  5  inside two lead times
                  4d until amlodipine runs out
@@ -812,9 +852,9 @@ naming what the assistant can do, not a guess.
 
   Choose:  SIGN OUT
   Sign in: PHARMACIST@RXONHAND.LOCAL / ********
-  Choose:  FILL QUEUE  →  #1182  →  RUN CHECKS
+  Choose:  FILL QUEUE  ->  #1182  ->  RUN CHECKS
 
-                 Allergy     CLEAR — 2 allergies on file, none in this class
+                 Allergy     CLEAR -- 2 allergies on file, none in this class
                  Adherence   PDC 0.94 over 180 days
                  Duplicate   None found
 
@@ -826,9 +866,9 @@ naming what the assistant can do, not a guess.
                  Verified by D. Carpenter, PharmD.
                  Moved to: Ready for pickup.
 
-  Choose:  #1183  →  RUN CHECKS
+  Choose:  #1183  ->  RUN CHECKS
 
-                 Allergy     UNKNOWN — 1 allergy on file could not be
+                 Allergy     UNKNOWN -- 1 allergy on file could not be
                              interpreted as a drug class: "sulfa drugs?"
                  Adherence   No days-supply recorded; adherence unavailable
                  Duplicate   None found
@@ -839,17 +879,17 @@ naming what the assistant can do, not a guess.
                  Sent back. Reason recorded.
 ```
 
-Fill #1183 is the transcript's point. Two different kinds of absence — an allergy
-that could not be interpreted, and adherence that could not be computed — are both
+Fill #1183 is the transcript's point. Two different kinds of absence, an allergy
+that could not be interpreted, and adherence that could not be computed, are both
 displayed as absences. Neither is rendered as a pass.
 
 ### 3.12 Error handling summary
 
 | Condition | Response |
-|---|---|
+| ------------------------------- | ----------------------------------------- |
 | Search string under 2 characters | Button disabled; no request |
 | No product matches | Stated plainly; input retained |
-| Location permission denied | Availability shown; distance stated as unavailable |
+| Location permission denied | Stated plainly; no branch list until location is on |
 | Nothing in radius | Stated, with an option to widen to 200 miles |
 | Controlled substance, public query | Refused by policy, regardless of stock |
 | Bad credentials | Single message; email and password not distinguished |
@@ -897,7 +937,7 @@ Two of these edges are load-bearing and would be easy to get wrong:
 
 **`DispenseEvent` names its `Batch`.** Not just its drug. Without this, a
 cancellation cannot return units to the lot they came from, and the expiry date of
-returned stock is lost — the units become immortal.
+returned stock is lost; the units become immortal.
 
 **`InventoryTxn` is append-only and `Batch.quantity_on_hand` is a cached projection
 of it.** The quantity is never the source of truth; it is a denormalisation for query
@@ -913,8 +953,8 @@ The core that had to work for anything else to mean anything:
 4. Authentication and role enforcement
 5. One read-only public endpoint
 
-Everything else — forecasting, recalls, transfers, clinical checks, the assistant,
-the public price lookup — was built on that base and could have been dropped without
+Everything else, forecasting, recalls, transfers, clinical checks, the assistant,
+the public price lookup, was built on that base and could have been dropped without
 the base becoming meaningless.
 
 ### 4.3 What is not included, and why
@@ -922,7 +962,7 @@ the base becoming meaningless.
 So that reading between the lines does not promise more than was delivered:
 
 | Not included | Why |
-|---|---|
+| --------------------------- | --------------------------------------------- |
 | Drug-drug interaction checking | Requires a licensed clinical database; an approximation would be more dangerous than absence |
 | E-prescribing (NCPDP SCRIPT) | Network membership and certification; outside a semester |
 | Insurance adjudication | Clearinghouse contracts; outside a semester |
@@ -939,26 +979,26 @@ So that reading between the lines does not promise more than was delivered:
 
 Independently addable, roughly in order of value per unit of work:
 
-**Package A — barcode scanning at receipt and pull.** The data model already carries
+**Package A, barcode scanning at receipt and pull.** The data model already carries
 lot and NDC; this is an interface and hardware-integration task. Largest practical
 gain for a working pharmacy.
 
-**Package B — confidence gating on suggestions.** The backtest already computes
+**Package B, confidence gating on suggestions.** The backtest already computes
 whether the model beats the seasonal-naive baseline; nothing currently acts on it. A
 suggestion from a losing model should be suppressed or demoted. Small, and currently
 a known weakness.
 
-**Package C — transfer execution.** Transfers are suggested but not executed. The
+**Package C, transfer execution.** Transfers are suggested but not executed. The
 ledger supports it: a transfer is a paired dispense and receipt with the lot identity
 and expiry preserved across branches.
 
-**Package D — wholesaler ordering integration.** Replaces the manual submit step.
+**Package D, wholesaler ordering integration.** Replaces the manual submit step.
 Per-supplier work.
 
-**Package E — scheduled job runner.** The nightly checks exist and run on demand;
+**Package E, scheduled job runner.** The nightly checks exist and run on demand;
 they are not scheduled. A scheduler and a run history.
 
-**Package F — clinical interaction checking.** Requires licensing; architecturally a
+**Package F, clinical interaction checking.** Requires licensing; architecturally a
 new check alongside the three existing ones.
 
 ### 4.5 Retreat order
@@ -966,14 +1006,14 @@ new check alongside the three existing ones.
 Had time run short, components would have been dropped in this order, most expendable
 first:
 
-1. The assistant — valuable, demonstrative, not operationally essential
+1. The assistant, valuable, demonstrative, not operationally essential
 2. Themes and density settings
-3. Transfer suggestions — the data supports manual inspection
+3. Transfer suggestions, the data supports manual inspection
 4. Dispensing anomaly detection
-5. Recall matching — a pharmacy can read FDA notices by hand
-6. Real federal data imports — the seeder would stand alone
+5. Recall matching; a pharmacy can read FDA notices by hand
+6. Real federal data imports; the seeder would stand alone
 7. Clinical checks
-8. Forecasting — reorder points could be static thresholds
+8. Forecasting, reorder points could be static thresholds
 9. The public lookup
 
 The skeletal system of section 4.2 is not on this list. If it did not work, there was
@@ -981,12 +1021,12 @@ no project.
 
 ---
 
-## 5. Performance, reliability and security goals
+## 5. Non-functional requirements
 
 ### Performance
 
 | Operation | Target | Basis |
-|---|---|---|
+| ------------------------- | -------- | --------------------------------------- |
 | Screen render (staff) | < 1 s | 12 branches, 17 drugs, 330 days history |
 | Public availability query | < 500 ms | Bounded by radius and a 50-row cap |
 | Nightly check batch | < 30 s | All branches, all drugs |
@@ -1004,7 +1044,7 @@ presenting unmeasured targets as results.
 
 The deployed stack is sized for a 2 GB virtual machine: PostgreSQL, Redis, one API
 process and a static web server. Storage grows with the transaction ledger, which is
-append-only by design — roughly 100 bytes per movement, so a branch dispensing 200
+append-only by design, roughly 100 bytes per movement, so a branch dispensing 200
 prescriptions a day accumulates on the order of 7 MB a year.
 
 ### Reliability
@@ -1013,7 +1053,7 @@ prescriptions a day accumulates on the order of 7 MB a year.
 check that passed. Its instantiations:
 
 | Module | Unknown is reported as |
-|---|---|
+| ----------------- | ------------------------------------------------------- |
 | Recall matching | "Recalls were not checked", with the reason |
 | Recall lot parsing | Alert for pharmacist review; no quarantine on a guess |
 | Allergy checking | `unknown`, never `clear` |
@@ -1031,7 +1071,7 @@ system down.
 ### Security
 
 | Control | Implementation |
-|---|---|
+| ----------------- | ------------------------------------------------------- |
 | Authentication | JWT access tokens, short-lived |
 | Session continuity | Separate refresh tokens with a distinct `typ` claim; an access token cannot be presented as one |
 | Authorisation | Role checks in the service layer, not the interface |
@@ -1078,8 +1118,8 @@ controlled-substance locations, no access to patient data on any path.
 its own measured confidence to the point of decision. Nothing orders itself.
 
 **Everything the system claims about the real world is traceable to a federal public
-source** — NPPES for pharmacies, openFDA for products and recalls, CMS NADAC for
-prices — and everything invented is labelled as invented, on every screen that shows
+source**, NPPES for pharmacies, openFDA for products and recalls, CMS NADAC for
+prices, and everything invented is labelled as invented, on every screen that shows
 it.
 
 Part II describes how these requirements are realised: the architecture, the data

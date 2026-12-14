@@ -4,13 +4,13 @@
 <div class="cover-strap">An AI-Driven Pharmaceutical Real-Time<br>Inventory and Customer Information System</div>
 <div class="cover-rule"></div>
 <div class="cover-meta">
-<p><strong>Team</strong> &mdash; RxOnHand</p>
-<p><strong>Course</strong> &mdash; CMPT/CSIT 515, Software Engineering &amp; Reliability, Fall 2026</p>
-<p><strong>Instructor</strong> &mdash; Dr. H. A. Johnson</p>
-<p><strong>Institution</strong> &mdash; Montclair State University</p>
-<p><strong>Team members contributing</strong> &mdash; Darryl Carpenter (sole member; author and editor of every document in this binder)</p>
-<p><strong>Date</strong> &mdash; 14 December 2026</p>
-<p><strong>Source</strong> &mdash; https://github.com/daintegriit/RxOnHand, tagged <code>csit515-final</code></p>
+<p><strong>Team</strong>: RxOnHand</p>
+<p><strong>Course</strong>: CMPT/CSIT 515, Software Engineering &amp; Reliability, Fall 2026</p>
+<p><strong>Instructor</strong>: Dr. H. A. Johnson</p>
+<p><strong>Institution</strong>: Montclair State University</p>
+<p><strong>Team members contributing</strong>: Darryl Carpenter (sole member; author and editor of every document in this binder)</p>
+<p><strong>Date</strong>: 14 December 2026</p>
+<p><strong>Source</strong>: https://github.com/daintegriit/RxOnHand, tagged <code>csit515-final</code></p>
 </div>
 </div>
 
@@ -20,11 +20,11 @@ Each document carries its own title cover page and may be read on its own. The
 milestone column maps every document to the assignment it answers.
 
 | | Document | Milestone | Due |
-|---|---|---|---|
+| ------ | ---------------------------------- | ------------------ | -------------- |
 | **I** | Team Organization | Week 1 | 2 Sep 2026 |
 | **II** | Requirements and Specification | Weeks 3 and 5 | 9 Sep, 1 Oct 2026 |
 | **III** | Use Case Realization and Activity Diagrams | Week 6 | 8 Oct 2026 |
-| **IV** | Design Specification | Week 8 — *major grade* | 29 Oct 2026 |
+| **IV** | Design Specification | Week 8, *major grade* | 29 Oct 2026 |
 | **V** | Test and Evaluation Plan | Weeks 10 and 11 | 12, 19 Nov 2026 |
 | **VI** | User Manual | Week 13 | 3 Dec 2026 |
 | **VII** | Final Project Evaluation | Week 14 | 10 Dec 2026 |
@@ -39,7 +39,7 @@ draft finalised. Both documents are the final state.
 # The system in one page
 
 RxOnHand tracks pharmaceutical inventory across a small pharmacy chain and answers
-questions about it — for the staff behind the counter, and for the person standing in
+questions about it, for the staff behind the counter, and for the person standing in
 front of it.
 
 **Two surfaces, two trust levels.** An authenticated staff console carries the fill
@@ -64,7 +64,7 @@ records.
 ## At a glance
 
 | | |
-|---|---|
+| --------------------------- | --------------------------------------------- |
 | Backend application code | 7,962 lines of Python |
 | Test code | 3,391 lines across 17 files |
 | Frontend | 3,085 lines of TypeScript, 1,538 of CSS |

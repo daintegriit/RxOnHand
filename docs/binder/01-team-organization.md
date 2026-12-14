@@ -3,13 +3,13 @@
 <div class="cover-title">Team Organization</div>
 <div class="cover-rule"></div>
 <div class="cover-meta">
-<p><strong>Project</strong> — RxOnHand: An AI-Driven Pharmaceutical Real-Time Inventory and Customer Information System</p>
-<p><strong>Team</strong> — RxOnHand</p>
-<p><strong>Course</strong> — CMPT/CSIT 515, Software Engineering &amp; Reliability, Fall 2026</p>
-<p><strong>Instructor</strong> — Dr. H. A. Johnson</p>
-<p><strong>Institution</strong> — Montclair State University</p>
-<p><strong>Milestone</strong> — Week 1, due 2 September 2026</p>
-<p><strong>Contributors to this document</strong> — Darryl Carpenter (author and editor)</p>
+<p><strong>Project</strong>: RxOnHand: An AI-Driven Pharmaceutical Real-Time Inventory and Customer Information System</p>
+<p><strong>Team</strong>: RxOnHand</p>
+<p><strong>Course</strong>: CMPT/CSIT 515, Software Engineering &amp; Reliability, Fall 2026</p>
+<p><strong>Instructor</strong>: Dr. H. A. Johnson</p>
+<p><strong>Institution</strong>: Montclair State University</p>
+<p><strong>Milestone</strong>: Week 1, due 2 September 2026</p>
+<p><strong>Contributors to this document</strong>: Darryl Carpenter (author and editor)</p>
 </div>
 </div>
 
@@ -20,8 +20,8 @@
 **Members:**
 
 | Name | Role |
-|---|---|
-| Darryl Carpenter | Every role — requirements, design, implementation, testing, documentation, demonstration |
+| --------------- | --------------------------------------------------------- |
+| Darryl Carpenter | Every role, requirements, design, implementation, testing, documentation, demonstration |
 
 This is a one-person team. That was not the plan at the start of the semester, and
 because the course's process requirements are built around a group, it is worth
@@ -40,11 +40,11 @@ discipline has to come from somewhere other than a second person. Responsibiliti
 as actually carried:
 
 | Activity | Approach taken |
-|---|---|
+| ------------------------ | ------------------------------------------------ |
 | Requirements and specification | Written as prose invariants before implementation, so the rules could be argued against later |
 | Overall and detailed design | Data model and state machines designed on paper; interface layout designed in the browser |
 | Implementation | One commit per change, message stating the problem rather than the edit |
-| Review | No second reader was available. The test suite and the written invariants substituted — see §4 |
+| Review | No second reader was available. The test suite and the written invariants substituted, see §4 |
 | Testing | Written alongside each module, bottom-up by dependency tier |
 | Documentation | Markdown in the repository, versioned with the code it describes |
 
@@ -54,7 +54,7 @@ No team meetings were possible, so the schedule is a working schedule rather tha
 meeting schedule.
 
 | | |
-|---|---|
+| ------------------- | ----------------------------------------------------- |
 | Primary working blocks | Weekday evenings and weekends |
 | Version control | GitHub, `daintegriit/RxOnHand`, public |
 | Document location | `docs/` in the repository, alongside the code |
@@ -73,7 +73,7 @@ assumes it already knows the answer.
 
 **The commit log as a defect register.** One change per commit, with a message
 stating in English what was wrong rather than which lines moved. Writing those
-messages forced the cause to be articulated — on several occasions a defect was
+messages forced the cause to be articulated, on several occasions a defect was
 properly understood only while its commit message was being written.
 
 **Written invariants as the standing argument.** With nobody to argue with, the
@@ -84,13 +84,13 @@ time.
 **What this did not replace.** The review step exists to catch errors at the seams
 between one person's work and another's. It was not replaced, and the project's
 defect record shows exactly where that told: of the seven defects worth recording,
-**four sat at module boundaries** — precisely the class a second reader catches in
+**four sat at module boundaries**, precisely the class a second reader catches in
 seconds. That analysis is in Document VII, the Final Project Evaluation.
 
 # 5 · Deliverables and milestones
 
 | Week | Due | Deliverable | Binder document |
-|---|---|---|---|
+| ----- | ------- | ----------------------------------------- | ------------------ |
 | 1 | 2 Sep | Team organization | I |
 | 3 | 9 Sep | Requirements/specification draft | II |
 | 5 | 1 Oct | Enhanced specification | II |
