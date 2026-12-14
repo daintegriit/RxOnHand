@@ -107,54 +107,9 @@ touched on any path in this use case.
 
 ### Activity diagram
 
-```
-              ┌──────────────────┐
-              │ Enter medication │
-              └────────┬─────────┘
-                       ▼
-                  ╱─────────╲    no    ┌────────────────────────┐
-                 ╱ ≥ 2 chars ╲────────▶│ Search disabled        │
-                 ╲           ╱         └────────────────────────┘
-                  ╲─────────╱
-                       │ yes
-                       ▼
-              ┌──────────────────┐  none  ┌────────────────────────┐
-              │ Match products   │───────▶│ "No medication matches"│
-              └────────┬─────────┘        └────────────────────────┘
-                       ▼
-              ┌──────────────────┐
-              │ Select a product │
-              └────────┬─────────┘
-                       ▼
-                  ╱─────────────╲   yes   ┌────────────────────────┐
-                 ╱  Controlled   ╲───────▶│ Refuse: call the branch│
-                 ╲  substance?   ╱        │ Give the reason        │
-                  ╲─────────────╱         └────────────────────────┘
-                       │ no
-                       ▼
-                  ╱─────────────╲   no    ┌────────────────────────┐
-                 ╱  Location     ╲───────▶│ Availability only;     │
-                 ╲  granted?     ╱        │ state distance missing │
-                  ╲─────────────╱         └───────────┬────────────┘
-                       │ yes                          │
-                       ▼                              │
-              ┌──────────────────┐                    │
-              │ Query 50-mile    │                    │
-              │ radius           │                    │
-              └────────┬─────────┘                    │
-                       ▼                              │
-                  ╱─────────────╲   none  ┌───────────▼────────────┐
-                 ╱ Any branch    ╲───────▶│ Offer 200-mile search  │
-                 ╲ in stock?     ╱        └────────────────────────┘
-                  ╲─────────────╱
-                       │ yes
-                       ▼
-              ┌────────────────────────────────┐
-              │ Nearest branch, distance,      │
-              │ price with source and date,    │
-              │ availability as a BAND         │
-              └────────────────────────────────┘
-```
+![Figure 1](figures/fig-uc1-lookup.png){width=4.2in .figimg}
+
+[**Figure 1.** UC-1 — check availability and price.]{.figcap}
 
 ---
 
@@ -209,63 +164,13 @@ terminal state, or back in the queue with a recorded reason.
 
 ### Activity diagram
 
-```
-     ┌──────────┐
-     │  queued  │
-     └─────┬────┘
-           │ Pull stock
-           ▼
-   ┌───────────────┐        ╱─────────────╲
-   │ FEFO pick     │───────▶╱ Enough stock? ╲
-   └───────────────┘        ╲               ╱
-                             ╲─────────────╱
-              ┌─────────────────┬───────────┴──────┐
-         none │          partial│                  │ full
-              ▼                 ▼                  ▼
-      ┌──────────────┐  ┌──────────────┐   ┌──────────────┐
-      │ on_hold      │  │ dispense what│   │ dispense all │
-      │ (stock)      │  │ exists; owe  │   │              │
-      └──────────────┘  │ the balance  │   └──────┬───────┘
-                        └──────┬───────┘          │
-                               └──────┬───────────┘
-                                      ▼
-                       ┌──────────────────────────┐
-                       │ awaiting_verification    │
-                       └────────────┬─────────────┘
-                                    │ Run checks
-                                    ▼
-                    ┌───────────────────────────────┐
-                    │ allergy · adherence ·         │
-                    │ duplicate therapy             │
-                    │ "interactions NOT checked"    │
-                    └───────────────┬───────────────┘
-                                    ▼
-                               ╱─────────╲   no    ┌──────────────┐
-                              ╱Pharmacist?╲───────▶│ Refuse       │
-                              ╲           ╱        └──────────────┘
-                               ╲─────────╱
-                                    │ yes
-                                    ▼
-                               ╱─────────────╲ yes ┌──────────────────┐
-                              ╱ Same person   ╲───▶│ Verify as        │
-                              ╲ who pulled?   ╱    │ SELF-CHECK       │
-                               ╲─────────────╱     │ (recorded)       │
-                                    │ no           └────────┬─────────┘
-                                    ▼                       │
-                             ┌──────────────┐               │
-                             │   Verify     │◀──────────────┘
-                             └──────┬───────┘
-                                    ▼
-                             ┌──────────────┐
-                             │    ready     │
-                             └──────┬───────┘
-                                    │ Hand over
-                                    ▼
-                             ┌──────────────┐    ┌───────────────────────┐
-                             │  picked_up   │───▶│ If owed: queue the    │
-                             └──────────────┘    │ balance as a new fill │
-                                                 └───────────────────────┘
-```
+![Figure 2](figures/fig-uc2-fill-a.png){width=6.5in .figimg}
+
+[**Figure 2.** UC-2, part A — pulling stock.]{.figcap}
+
+![Figure 3](figures/fig-uc2-fill-b.png){width=3.06in .figimg}
+
+[**Figure 3.** UC-2, part B — verification and handover.]{.figcap}
 
 ---
 
@@ -309,58 +214,13 @@ The order is in a terminal or partial state. Only stock-held fills have moved.
 
 ### Activity diagram
 
-```
-   ┌────────────────────┐
-   │ Forecast per drug  │
-   └─────────┬──────────┘
-             ▼
-        ╱──────────────╲   no   ┌────────────────────────┐
-       ╱ stock ≤        ╲──────▶│ Not suggested          │
-       ╲ reorder point? ╱       └────────────────────────┘
-        ╲──────────────╱
-             │ yes
-             ▼
-   ┌──────────────────────────────┐
-   │ Suggest quantity + CONFIDENCE│
-   └─────────┬────────────────────┘
-             ▼
-        ╱──────────────╲   no   ┌────────────────────────┐
-       ╱ Human accepts? ╲──────▶│ Nothing happens        │
-       ╲                ╱       └────────────────────────┘
-        ╲──────────────╱
-             │ yes
-             ▼
-   ┌──────────┐   submit   ┌───────────┐   deliver   ┌──────────────────┐
-   │  draft   │───────────▶│ submitted │────────────▶│ Enter qty, lot,  │
-   └──────────┘            └───────────┘             │ expiry per line  │
-                                                     └────────┬─────────┘
-                                                              ▼
-                                          ╱───────────────────────────╲
-                                         ╱ Lot AND future expiry AND   ╲  no
-                                         ╲ qty ≤ outstanding?          ╱───┐
-                                          ╲───────────────────────────╱    │
-                                                       │ yes                ▼
-                                                       ▼          ┌──────────────────┐
-                                     ┌──────────────────────┐     │ Refuse, naming   │
-                                     │ Receipt txn; batch   │     │ what is wrong    │
-                                     │ created with lot     │     └──────────────────┘
-                                     └──────────┬───────────┘
-                                                ▼
-                                   ╱────────────────────╲  no  ┌──────────────┐
-                                  ╱ All lines received?  ╲────▶│   partial    │
-                                  ╲                      ╱     └──────────────┘
-                                   ╲────────────────────╱
-                                                │ yes
-                                                ▼
-                                        ┌──────────────┐
-                                        │   received   │
-                                        └──────┬───────┘
-                                               ▼
-                        ┌────────────────────────────────────────────┐
-                        │ Release fills held for STOCK on these drugs│
-                        │ Clinical holds are NOT released            │
-                        └────────────────────────────────────────────┘
-```
+![Figure 4](figures/fig-uc3-order-a.png){width=4.59in .figimg}
+
+[**Figure 4.** UC-3, part A — suggestion to submitted order.]{.figcap}
+
+![Figure 5](figures/fig-uc3-order-b.png){width=3.94in .figimg}
+
+[**Figure 5.** UC-3, part B — receiving and hold release.]{.figcap}
 
 ---
 
@@ -404,51 +264,9 @@ No lot is silently left in an unknown state.
 
 ### Activity diagram
 
-```
-         ┌─────────────────────┐
-         │ Fetch openFDA feed  │
-         └──────────┬──────────┘
-                    ▼
-               ╱─────────╲    no    ┌──────────────────────────────────┐
-              ╱ Reachable ╲────────▶│ checked = NONE + reason          │
-              ╲           ╱         │ Report "recalls were NOT checked"│
-               ╲─────────╱          │ NEVER report zero                │
-                    │ yes           └──────────────────────────────────┘
-                    ▼
-         ┌─────────────────────┐
-         │ Normalise NDCs      │
-         └──────────┬──────────┘
-                    ▼
-               ╱──────────────╲   no   ┌──────────────────────┐
-              ╱ Product match? ╲──────▶│ Leave alone          │
-              ╲                ╱       └──────────────────────┘
-               ╲──────────────╱
-                    │ yes
-                    ▼
-               ╱──────────────╲  yes   ┌──────────────────────┐
-              ╱ "all lots"     ╲──────▶│ Quarantine every lot │
-              ╲ phrasing?      ╱       │ of that product      │
-               ╲──────────────╱        └──────────────────────┘
-                    │ no
-                    ▼
-               ╱──────────────╲   no   ┌──────────────────────────────┐
-              ╱ Lot code       ╲──────▶│ ALERT for pharmacist review  │
-              ╲ readable?      ╱       │ DO NOT quarantine on a guess │
-               ╲──────────────╱        └──────────────────────────────┘
-                    │ yes
-                    ▼
-               ╱──────────────╲   no   ┌──────────────────────┐
-              ╱ Lot held here? ╲──────▶│ Record; no action    │
-              ╲                ╱       └──────────────────────┘
-               ╲──────────────╱
-                    │ yes
-                    ▼
-         ┌──────────────────────────────┐
-         │ Quarantine lot (unpickable)  │
-         │ Critical alert               │
-         │ List affected customers      │
-         └──────────────────────────────┘
-```
+![Figure 6](figures/fig-uc4-recall.png){width=6.03in .figimg}
+
+[**Figure 6.** UC-4 — responding to a recall. Three outcomes, not two: quarantine, clear, or escalate to a pharmacist.]{.figcap}
 
 ---
 
@@ -497,60 +315,13 @@ is in the audit log. No patient row has entered the model's context.
 
 ### Activity diagram
 
-```
-    ┌────────────────┐
-    │ Question typed │
-    └───────┬────────┘
-            ▼
-       ╱──────────╲   no    ┌────────────────────────────────┐
-      ╱ Planner    ╲───────▶│ 503 + explanation              │
-      ╲ available? ╱        │ Direct queries still available │
-       ╲──────────╱         └────────────────────────────────┘
-            │ yes
-            ▼
-    ┌─────────────────────────┐
-    │ Planner names a query   │
-    │ from the WHITELIST ONLY │
-    └───────┬─────────────────┘
-            ▼
-       ╱──────────────╲   no   ┌──────────────────────────┐
-      ╱ Name known?    ╲──────▶│ Refuse, list valid names │
-      ╲                ╱       └──────────────────────────┘
-       ╲──────────────╱
-            │ yes
-            ▼
-    ┌─────────────────────────┐
-    │ Validate params         │
-    │ Clamp rows ≤ 50         │
-    │ Clamp days ≤ 365        │
-    └───────┬─────────────────┘
-            ▼
-       ╱──────────────╲   no   ┌──────────────────────────┐
-      ╱ Role allowed?  ╲──────▶│ Deny — query never runs  │
-      ╲                ╱       └──────────────────────────┘
-       ╲──────────────╱
-            │ yes
-            ▼
-       ╱──────────────╲  yes   ┌──────────────────────────┐
-      ╱ Touches PHI?   ╲──────▶│ WRITE AUDIT ROW FIRST    │
-      ╲                ╱       └────────────┬─────────────┘
-       ╲──────────────╱                     │
-            │ no                            │
-            ▼                               ▼
-    ┌─────────────────────────────────────────────────┐
-    │ Execute, scoped to this branch                  │
-    └───────┬─────────────────────────────────────────┘
-            ▼
-       ╱──────────────╲  yes   ┌────────────────────────────────┐
-      ╱ PHI rows?      ╲──────▶│ Rows → SCREEN only             │
-      ╲                ╱       │ Model told: a query ran, N rows│
-       ╲──────────────╱        │ Model's own prose DISCARDED    │
-            │ no               └────────────────────────────────┘
-            ▼
-    ┌──────────────────────┐
-    │ Summarise and return │
-    └──────────────────────┘
-```
+![Figure 7](figures/fig-uc5-assistant-a.png){width=5.98in .figimg}
+
+[**Figure 7.** UC-5, part A — planning and validation.]{.figcap}
+
+![Figure 8](figures/fig-uc5-assistant-b.png){width=4.55in .figimg}
+
+[**Figure 8.** UC-5, part B — authorisation, audit and patient-row containment.]{.figcap}
 
 ---
 
@@ -560,39 +331,9 @@ Every status change in UC-2 passes through one transition function. There is no 
 that sets a status directly, which is what makes the diagram below a specification
 rather than a description.
 
-```
-                    ┌──────────────────────────────────────┐
-                    │                                      │
-   create_fill      ▼                                      │
-        │      ┌─────────┐   pull_stock   ┌──────────────┐ │
-        └─────▶│ queued  │───────────────▶│ in_progress  │ │
-               └────┬────┘                └──────┬───────┘ │
-                    │                            │         │
-                    │  (no stock)                │ pull    │
-                    │                            ▼         │
-                    │              ┌───────────────────────┴──┐
-                    │              │ awaiting_verification    │
-                    │              └───┬──────────────┬───────┘
-                    │         verify   │              │ reject
-                    │                  ▼              │
-                    │             ┌─────────┐         │
-                    │             │  ready  │         │
-                    │             └────┬────┘         │
-                    │       hand_over  │              │
-                    │                  ▼              │
-                    │           ┌────────────┐        │
-                    │           │ picked_up  │        │
-                    │           └────────────┘        │
-                    ▼                                 │
-               ┌──────────┐◀──────────────────────────┘
-               │ on_hold  │
-               └────┬─────┘
-                    │  cancel (any state but ready/picked_up)
-                    ▼
-              ┌───────────┐
-              │ cancelled │
-              └───────────┘
-```
+![Figure 9](figures/fig-fill-states.png){width=6.5in .figimg}
+
+[**Figure 9.** State model for the fill. Every transition passes through one function; anything absent here is refused.]{.figcap}
 
 **Legal transitions**
 

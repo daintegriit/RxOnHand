@@ -889,19 +889,9 @@ Sixteen persisted entities, in five groups.
 
 The relationships that carry the design:
 
-```
-Drug ──< Batch ──< InventoryTxn        a drug has lots; a lot has a movement history
-            │
-            └──< DispenseEvent          a dispense names the lot it came from
+![Figure 1](figures/fig-entities.png){width=6.5in .figimg}
 
-Customer ──< Prescription ──< Fill ──< DispenseEvent
-                                 │
-                                 └── owed balance ──> new Fill
-
-PurchaseOrder ──< PurchaseOrderLine ──> Batch   (created on receipt)
-
-Store ──< Batch, Fill, PurchaseOrder, Alert, User
-```
+[**Figure 1.** Entity relationships. A dispense event names the batch it came from, not merely the drug.]{.figcap}
 
 Two of these edges are load-bearing and would be easy to get wrong:
 

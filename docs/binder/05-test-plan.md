@@ -88,18 +88,9 @@ and §7 entries T13, T14, T15 and T21 are where it is demonstrated.
 Integration is **bottom-up**, in five tiers. A tier is integrated only once every tier
 beneath it is passing.
 
-```
-TIER 5   Assistant            queries, planner, PHI containment
-            ▲
-TIER 4   Interface            React screens against the live API
-            ▲
-TIER 3   API                  routers, authentication, rate limiting, public surface
-            ▲
-TIER 2   Intelligence         forecasting, risk, recall, transfers, clinical
-         + Workflow           fills, purchasing
-            ▲
-TIER 1   Foundation           models, inventory ledger, ndc, geo, clock
-```
+![Figure 1](figures/fig-tiers.png){width=3.42in .figimg}
+
+[**Figure 1.** Bottom-up integration in five tiers. A tier is integrated only once every tier beneath it passes.]{.figcap}
 
 ### 2.2 Test groups, order and ownership
 

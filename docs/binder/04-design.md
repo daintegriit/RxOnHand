@@ -35,34 +35,9 @@ the rule is enforced by import discipline rather than by convention: no module i
 `services/` imports from `api/`, and no module in `models.py` imports anything from
 the project at all.
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│  BROWSER                                                     │
-│  React 18 + TypeScript + Vite                                │
-│  Staff console (authenticated)  │  Customer lookup (public)  │
-└───────────────────────┬──────────────────────────────────────┘
-                        │ HTTPS, same-origin /api
-┌───────────────────────▼──────────────────────────────────────┐
-│  API LAYER — FastAPI routers (backend/app/api/routes/)       │
-│  auth catalog stock fills purchasing customers alerts        │
-│  intelligence assistant public stores                        │
-│  Responsibilities: HTTP, serialisation, authentication,      │
-│  rate limiting. NO business rules.                           │
-└───────────────────────┬──────────────────────────────────────┘
-┌───────────────────────▼──────────────────────────────────────┐
-│  SERVICE LAYER                                               │
-│  services/          inventory fills purchasing allergy       │
-│                     geo ndc alerts reference_data ratelimit  │
-│  ai/                forecasting risk recall transfers        │
-│                     clinical queries assistant               │
-│  Responsibilities: every business rule, every state          │
-│  transition, every role check that matters.                  │
-└───────────────────────┬──────────────────────────────────────┘
-┌───────────────────────▼──────────────────────────────────────┐
-│  DATA LAYER — models.py (SQLModel) + Alembic migrations      │
-│  PostgreSQL in deployment, SQLite in tests                   │
-└──────────────────────────────────────────────────────────────┘
-```
+![Figure 1](figures/fig-layers.png){width=3.92in .figimg}
+
+[**Figure 1.** The four-layer architecture. Each layer may call only the one beneath it.]{.figcap}
 
 ### 7.2 The rule that shapes the architecture
 
@@ -108,26 +83,9 @@ output as complete.
 
 ### 7.4 Deployment
 
-```
-            Internet
-               │ 443
-        ┌──────▼──────┐
-        │   Caddy     │  TLS termination, automatic certificates
-        └──────┬──────┘
-               │
-        ┌──────▼──────┐
-        │ nginx (web) │  static assets; proxies /api same-origin
-        └──────┬──────┘
-               │
-        ┌──────▼──────┐     ┌───────────┐
-        │  API        │────▶│  Redis    │  rate limiting
-        │  (uvicorn)  │     └───────────┘
-        └──────┬──────┘
-               │
-        ┌──────▼──────┐
-        │ PostgreSQL  │
-        └─────────────┘
-```
+![Figure 2](figures/fig-deploy.png){width=3.29in .figimg}
+
+[**Figure 2.** Deployment. Four containers behind a TLS terminator.]{.figcap}
 
 The `/api` proxy is same-origin deliberately: it removes cross-origin credential
 handling from the browser entirely rather than configuring CORS around it.
@@ -308,39 +266,9 @@ or cancellation, and enforces who may perform each transition.
 through which every status change passes. Transitions are legal or they are refused;
 there is no path that sets a status directly.
 
-```
-                    ┌──────────────────────────────────────┐
-                    │                                      │
-   create_fill      ▼                                      │
-        │      ┌─────────┐   pull_stock   ┌──────────────┐ │
-        └─────▶│ queued  │───────────────▶│ in_progress  │ │
-               └────┬────┘                └──────┬───────┘ │
-                    │                            │         │
-                    │  (no stock)                │ pull    │
-                    │                            ▼         │
-                    │              ┌───────────────────────┴──┐
-                    │              │ awaiting_verification    │
-                    │              └───┬──────────────┬───────┘
-                    │         verify   │              │ reject
-                    │                  ▼              │
-                    │             ┌─────────┐         │
-                    │             │  ready  │         │
-                    │             └────┬────┘         │
-                    │       hand_over  │              │
-                    │                  ▼              │
-                    │           ┌────────────┐        │
-                    │           │ picked_up  │        │
-                    │           └────────────┘        │
-                    ▼                                 │
-               ┌──────────┐◀──────────────────────────┘
-               │ on_hold  │
-               └────┬─────┘
-                    │  cancel (any state but ready/picked_up)
-                    ▼
-              ┌───────────┐
-              │ cancelled │
-              └───────────┘
-```
+![Figure 3](figures/fig-fill-states.png){width=6.5in .figimg}
+
+[**Figure 3.** The fill state machine, as enforced by a single transition function.]{.figcap}
 
 Three rules the machine exists to enforce, and the reasoning behind each:
 
@@ -418,11 +346,9 @@ orders into stock on the shelf.
 
 **Design.** Four stages, with a person between the second and third.
 
-```
-forecast ──▶ suggestion ──▶ draft ──▶ submitted ──▶ received
-                                                       │
-                     fills held for stock release ◀────┘
-```
+![Figure 4](figures/fig-purchasing.png){width=6.5in .figimg}
+
+[**Figure 4.** The purchasing pipeline. A person stands between suggestion and draft.]{.figcap}
 
 **A suggestion is not an order.** The forecaster proposes and a human commits, and
 each suggestion carries the backtest confidence of the forecast that produced it, so
@@ -881,53 +807,9 @@ demand history.
 
 ### 12.2 Activity diagram — receiving a shipment
 
-```
-          ┌─────────────────┐
-          │ Order submitted │
-          └────────┬────────┘
-                   ▼
-          ┌─────────────────┐
-          │ Shipment lands  │
-          └────────┬────────┘
-                   ▼
-        ┌──────────────────────┐
-        │ Enter qty, lot,      │
-        │ expiry for each line │
-        └──────────┬───────────┘
-                   ▼
-              ╱─────────╲          no    ┌──────────────────┐
-             ╱ Lot AND   ╲───────────────▶│ Refuse the line, │
-             ╲ expiry?   ╱                │ naming what is   │
-              ╲─────────╱                 │ missing          │
-                   │ yes                  └──────────────────┘
-                   ▼
-              ╱─────────╲          no    ┌──────────────────┐
-             ╱ Expiry in ╲──────────────▶│ Refuse the line  │
-             ╲ future?   ╱               └──────────────────┘
-              ╲─────────╱
-                   │ yes
-                   ▼
-        ┌──────────────────────┐
-        │ Create/update batch  │
-        │ Write receipt txn    │
-        └──────────┬───────────┘
-                   ▼
-              ╱─────────╲         no     ┌──────────────────┐
-             ╱ All lines ╲───────────────▶│ Order → partial  │
-             ╲ received? ╱                └──────────────────┘
-              ╲─────────╱
-                   │ yes
-                   ▼
-        ┌──────────────────────┐
-        │ Order → received     │
-        └──────────┬───────────┘
-                   ▼
-        ┌──────────────────────────────────┐
-        │ Release fills held for STOCK     │
-        │ reasons on these drugs.          │
-        │ Clinical holds are NOT released. │
-        └──────────────────────────────────┘
-```
+![Figure 5](figures/fig-receiving.png){width=4.07in .figimg}
+
+[**Figure 5.** Receiving a shipment. Lot number and expiry are required on every line.]{.figcap}
 
 ---
 
