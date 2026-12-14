@@ -32,7 +32,22 @@ git -C "$REPO" archive --format=tar HEAD | (cd "$OUT/source" && tar xf -)
 
 # --- 2 · the documents ------------------------------------------------------
 echo "  documents ..."
-cp "$REPO"/docs/binder/pdf/*.pdf        "$OUT/documents/pdf/"      2>/dev/null || true
+# Nothing stale travels. A document is shipped only when it is at least as new
+# as the newest Markdown source it is built from; otherwise a reader cannot tell
+# which copy is authoritative, and the drive is the one place that must be
+# unambiguous.
+NEWEST_SRC="$(ls -t "$REPO"/docs/binder/*.md 2>/dev/null | head -1 || true)"
+STALE=0
+for p in "$REPO"/docs/binder/pdf/*.pdf; do
+  [ -e "$p" ] || continue
+  if [ -n "$NEWEST_SRC" ] && [ "$p" -ot "$NEWEST_SRC" ]; then
+    echo "    skipped (older than its source): $(basename "$p")" >&2
+    STALE=1
+  else
+    cp "$p" "$OUT/documents/pdf/"
+  fi
+done
+
 cp "$REPO"/docs/binder/*.md             "$OUT/documents/markdown/" 2>/dev/null || true
 cp -R "$REPO"/docs/binder/figures       "$OUT/documents/markdown/" 2>/dev/null || true
 cp "$REPO"/docs/latex/*.zip             "$OUT/documents/latex/"    2>/dev/null || true
@@ -40,16 +55,19 @@ cp "$REPO"/docs/latex/*.zip             "$OUT/documents/latex/"    2>/dev/null |
 # The Word copy is only shipped when it is at least as new as the binder PDF.
 # A stale .docx beside a current PDF is worse than no .docx at all: a reader
 # cannot tell which one is authoritative.
-NEWEST_PDF="$(ls -t "$REPO"/docs/binder/pdf/*.pdf 2>/dev/null | head -1 || true)"
 STALE_WORD=0
 for w in "$REPO"/docs/binder/word/*.docx; do
   [ -e "$w" ] || continue
-  if [ -n "$NEWEST_PDF" ] && [ "$w" -ot "$NEWEST_PDF" ]; then
+  if [ -n "$NEWEST_SRC" ] && [ "$w" -ot "$NEWEST_SRC" ]; then
     STALE_WORD=1
   else
     cp "$w" "$OUT/documents/word/"
   fi
 done
+if [ "$STALE" = "1" ]; then
+  echo "    one or more PDFs were left off because they predate the documents." >&2
+  echo "    Rebuild them, or remove them from docs/binder/pdf/." >&2
+fi
 if [ "$STALE_WORD" = "1" ]; then
   rmdir "$OUT/documents/word" 2>/dev/null || true
   echo "    note: the Word copy is older than the binder PDF, so it was left off." >&2
